@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Activity,
   BarChart3,
+  Bell,
   Bot,
   CheckSquare,
   ChevronDown,
@@ -28,7 +29,7 @@ import {
   UserCircle2,
   X,
 } from 'lucide-react';
-import type { ProjectRecord, UserSettings } from '../types/briefready';
+import type { ActivityEntry, ProjectRecord, UserSettings } from '../types/briefready';
 
 export type WorkspaceRoute =
   | 'landing'
@@ -59,6 +60,8 @@ interface AppShellProps {
   analyzedProjects: ProjectRecord[];
   onSelectProject: (id: string) => void;
   userSettings: UserSettings;
+  activities?: ActivityEntry[];
+  onOpenNotificationsProject?: (projectId: string) => void;
   onExportBackup: () => void;
   hasUnsavedChanges: boolean;
   children: ReactNode;
@@ -144,6 +147,8 @@ export function AppShell({
   analyzedProjects,
   onSelectProject,
   userSettings,
+  activities = [],
+  onOpenNotificationsProject,
   onExportBackup,
   hasUnsavedChanges,
   children,
@@ -151,12 +156,17 @@ export function AppShell({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement | null>(null);
+  const notificationsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const onOutsideClick = (e: MouseEvent) => {
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
         setProfileMenuOpen(false);
+      }
+      if (notificationsRef.current && !notificationsRef.current.contains(e.target as Node)) {
+        setNotificationsOpen(false);
       }
     };
     document.addEventListener('mousedown', onOutsideClick);
@@ -167,6 +177,7 @@ export function AppShell({
     onNavigate(route);
     setMobileMenuOpen(false);
     setProfileMenuOpen(false);
+    setNotificationsOpen(false);
   };
 
   const initials = (userSettings.displayName || 'PL')
@@ -180,7 +191,7 @@ export function AppShell({
       {SIDEBAR_GROUPS.map((group) => (
         <div key={group.label} className="space-y-0.5">
           {(!sidebarCollapsed || isMobile) && (
-            <p className="px-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-slate-400">
+            <p className="px-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-[#667085]">
               {group.label}
             </p>
           )}
@@ -198,13 +209,13 @@ export function AppShell({
                 aria-current={isActive ? 'page' : undefined}
                 className={`group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? 'bg-[#0F2942] text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-[#0F2942]'
+                    ? 'bg-[#2447A8] text-white'
+                    : 'text-[#475467] hover:bg-[#F7F8FA] hover:text-[#172033]'
                 } ${sidebarCollapsed && !isMobile ? 'justify-center px-0' : ''}`}
               >
                 <Icon
                   className={`h-4 w-4 shrink-0 ${
-                    isActive ? 'text-white' : 'text-slate-400 group-hover:text-[#0F2942]'
+                    isActive ? 'text-white' : 'text-[#667085] group-hover:text-[#2447A8]'
                   }`}
                 />
                 {(!sidebarCollapsed || isMobile) && (
@@ -219,15 +230,15 @@ export function AppShell({
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC] text-slate-900">
+    <div className="min-h-screen flex bg-[#F7F8FA] text-[#172033]">
       {/* Desktop Collapsible Sidebar */}
       <aside
-        className={`no-print hidden lg:flex flex-col shrink-0 border-r border-slate-200 bg-white transition-[width] duration-200 ${
+        className={`no-print hidden lg:flex flex-col shrink-0 border-r border-[#E4E7EC] bg-white transition-[width] duration-200 ${
           sidebarCollapsed ? 'w-[68px]' : 'w-[256px]'
         }`}
       >
         <div
-          className={`flex items-center h-15 border-b border-slate-200 ${
+          className={`flex items-center h-16 border-b border-[#E4E7EC] ${
             sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-4'
           }`}
         >
@@ -235,10 +246,10 @@ export function AppShell({
             <button
               type="button"
               onClick={() => handleNavClick('dashboard')}
-              className="flex items-center gap-2.5 font-display text-sm font-bold tracking-tight text-[#0F2942] whitespace-nowrap cursor-pointer"
+              className="flex items-center gap-2.5 font-display text-sm font-bold tracking-tight text-[#172033] whitespace-nowrap cursor-pointer"
             >
-              <svg className="h-6 w-6 shrink-0" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-                <rect width="28" height="28" rx="6" fill="#0F2942" />
+              <svg className="h-7 w-7 shrink-0" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                <rect width="28" height="28" rx="6" fill="#2447A8" />
                 <path
                   d="M8.5 8.5H15.5C17.433 8.5 19 10.067 19 12C19 13.091 18.501 14.065 17.719 14.706C18.789 15.276 19.5 16.404 19.5 17.7C19.5 19.633 17.933 21 16 21H8.5V8.5Z"
                   stroke="#FFFFFF"
@@ -255,7 +266,7 @@ export function AppShell({
             onClick={() => setSidebarCollapsed((c) => !c)}
             title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="p-1.5 rounded-md text-slate-500 hover:text-[#0F2942] hover:bg-slate-100 cursor-pointer"
+            className="p-1.5 rounded-md text-[#475467] hover:text-[#172033] hover:bg-[#F7F8FA] cursor-pointer"
           >
             {sidebarCollapsed ? (
               <PanelLeftOpen className="h-4 w-4" />
@@ -267,22 +278,22 @@ export function AppShell({
 
         {renderSidebarNav(false)}
 
-        <div className="p-3 border-t border-slate-200 space-y-1">
+        <div className="p-3 border-t border-[#E4E7EC] space-y-1">
           {activeProject?.analysis && !sidebarCollapsed && (
             <button
               type="button"
               onClick={() => handleNavClick('questions')}
               className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
                 activeRoute === 'questions'
-                  ? 'bg-[#0F2942] text-white'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-[#0F2942]'
+                  ? 'bg-[#2447A8] text-white'
+                  : 'text-[#475467] hover:bg-[#F7F8FA] hover:text-[#172033]'
               }`}
             >
               <span className="inline-flex items-center gap-2 truncate">
                 <Activity className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">Clarification Q&amp;A</span>
               </span>
-              <span className="font-mono text-[11px] tabular-nums opacity-80">
+              <span className="font-mono text-[11px] tabular-nums">
                 {activeProject.analysis.clientQuestions.filter((q) => !q.answered).length}
               </span>
             </button>
@@ -291,7 +302,7 @@ export function AppShell({
             type="button"
             onClick={() => handleNavClick('landing')}
             title="Website Home"
-            className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-[#0F2942] transition-colors cursor-pointer whitespace-nowrap ${
+            className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-[#475467] hover:bg-[#F7F8FA] hover:text-[#172033] transition-colors cursor-pointer whitespace-nowrap ${
               sidebarCollapsed ? 'justify-center px-0' : ''
             }`}
           >
@@ -305,13 +316,13 @@ export function AppShell({
       {mobileMenuOpen && (
         <div className="no-print fixed inset-0 z-40 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-[#172033]/40"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-50 w-72 max-w-[85vw] bg-white border-r border-slate-200 flex flex-col">
-            <div className="flex items-center justify-between h-15 px-4 border-b border-slate-200">
-              <div className="flex items-center gap-2 font-display text-sm font-bold text-[#0F2942]">
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#0F2942] text-white text-xs font-bold">
+          <aside className="relative z-50 w-72 max-w-[85vw] bg-white border-r border-[#E4E7EC] flex flex-col">
+            <div className="flex items-center justify-between h-16 px-4 border-b border-[#E4E7EC]">
+              <div className="flex items-center gap-2 font-display text-sm font-bold text-[#172033]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#2447A8] text-white text-xs font-bold">
                   B
                 </span>
                 <span>BriefReady</span>
@@ -320,17 +331,17 @@ export function AppShell({
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close navigation menu"
-                className="p-2 text-slate-500 hover:text-slate-900"
+                className="p-2 text-[#475467] hover:text-[#172033]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             {renderSidebarNav(true)}
-            <div className="p-3 border-t border-slate-200">
+            <div className="p-3 border-t border-[#E4E7EC]">
               <button
                 type="button"
                 onClick={() => handleNavClick('landing')}
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[#475467] hover:bg-[#F7F8FA] hover:text-[#172033]"
               >
                 <Home className="h-4 w-4" />
                 <span>Website Home</span>
@@ -342,21 +353,21 @@ export function AppShell({
 
       {/* Main Viewport */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="no-print sticky top-0 z-20 flex items-center justify-between gap-4 h-15 px-4 sm:px-6 border-b border-slate-200 bg-white">
+        <header className="no-print sticky top-0 z-20 flex items-center justify-between gap-4 h-16 px-4 sm:px-6 border-b border-[#E4E7EC] bg-white">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open menu"
-              className="lg:hidden p-2 -ml-2 rounded-md text-slate-600 hover:bg-slate-100"
+              className="lg:hidden p-2 -ml-2 rounded-md text-[#475467] hover:bg-[#F7F8FA] hover:text-[#172033]"
             >
               <Menu className="h-5 w-5" />
             </button>
 
             <div className="flex items-center gap-2 text-sm min-w-0">
-              <span className="text-slate-400 hidden sm:inline whitespace-nowrap">BriefReady</span>
-              <span className="text-slate-300 hidden sm:inline">/</span>
-              <span className="font-semibold text-[#0F2942] truncate">
+              <span className="text-[#667085] hidden sm:inline whitespace-nowrap">BriefReady</span>
+              <span className="text-[#D0D5DD] hidden sm:inline">/</span>
+              <span className="font-semibold text-[#172033] truncate">
                 {ROUTE_TITLES[activeRoute]}
               </span>
             </div>
@@ -372,16 +383,16 @@ export function AppShell({
                 'client-reports',
                 'technical-reports',
               ].includes(activeRoute) && (
-                <div className="hidden md:flex items-center gap-2 pl-3 border-l border-slate-200">
-                  <BarChart3 className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                <div className="hidden md:flex items-center gap-2 pl-3 border-l border-[#E4E7EC]">
+                  <BarChart3 className="h-3.5 w-3.5 text-[#667085] shrink-0" />
                   <select
                     aria-label="Active project context"
                     value={activeProject?.id || ''}
                     onChange={(e) => onSelectProject(e.target.value)}
-                    className="max-w-[220px] truncate rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 focus:border-[#0F2942] focus:outline-none"
+                    className="max-w-[220px] truncate rounded-md border border-[#D0D5DD] bg-white px-2.5 py-1 text-xs font-medium text-[#172033] focus:border-[#2447A8] focus:outline-none"
                   >
                     {analyzedProjects.map((p) => (
-                      <option key={p.id} value={p.id}>
+                      <option key={p.id} value={p.id} className="bg-white text-[#172033]">
                         {p.analysis?.projectTitle || p.input.title}
                       </option>
                     ))}
@@ -392,7 +403,7 @@ export function AppShell({
 
           <div className="flex items-center gap-2.5 shrink-0">
             {hasUnsavedChanges && (
-              <span className="text-xs font-medium text-amber-700 whitespace-nowrap">
+              <span className="text-xs font-medium text-[#B54708] bg-[#FFFAEB] border border-[#FEDF89] rounded-md px-2.5 py-1 whitespace-nowrap">
                 Unsaved edits
               </span>
             )}
@@ -401,38 +412,111 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => handleNavClick('new-analysis')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2942] px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#163A5C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2447A8] px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#193987] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
                 <span>New Analysis</span>
               </button>
             )}
 
+            {/* Notifications Popover */}
+            <div ref={notificationsRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotificationsOpen((v) => !v);
+                  setProfileMenuOpen(false);
+                }}
+                aria-expanded={notificationsOpen}
+                aria-label="Workspace notifications"
+                className="relative inline-flex items-center justify-center rounded-lg border border-[#D0D5DD] bg-white p-2 text-[#475467] hover:bg-[#F7F8FA] hover:text-[#172033] transition-colors cursor-pointer"
+              >
+                <Bell className="h-4 w-4" />
+                {activities.length > 0 && (
+                  <span className="ml-1 font-mono text-[10px] font-bold text-[#2447A8] bg-[#EEF3FF] px-1.5 py-0.5 rounded-full tabular-nums">
+                    {Math.min(activities.length, 99)}
+                  </span>
+                )}
+              </button>
+
+              {notificationsOpen && (
+                <div className="animate-enter absolute right-0 mt-2 w-80 rounded-xl border border-[#E4E7EC] bg-white shadow-lg z-50 overflow-hidden">
+                  <div className="px-4 py-3 border-b border-[#E4E7EC] flex items-center justify-between">
+                    <span className="text-xs font-bold text-[#172033]">
+                      Recent Workspace Activity
+                    </span>
+                    <span className="text-[11px] font-medium text-[#667085]">
+                      {activities.length} {activities.length === 1 ? 'event' : 'events'}
+                    </span>
+                  </div>
+                  {activities.length === 0 ? (
+                    <div className="px-4 py-6 text-center text-xs text-[#667085]">
+                      No recent workspace activity yet. Analyses and exports appear here.
+                    </div>
+                  ) : (
+                    <div className="max-h-72 overflow-y-auto divide-y divide-[#E4E7EC]">
+                      {activities.slice(0, 8).map((act) => (
+                        <button
+                          key={act.id}
+                          type="button"
+                          onClick={() => {
+                            if (onOpenNotificationsProject) {
+                              onOpenNotificationsProject(act.projectId);
+                            } else {
+                              handleNavClick('dashboard');
+                            }
+                            setNotificationsOpen(false);
+                          }}
+                          className="w-full text-left px-4 py-2.5 hover:bg-[#F7F8FA] transition-colors cursor-pointer block"
+                        >
+                          <p className="text-xs font-semibold text-[#172033] truncate">
+                            {act.action}
+                          </p>
+                          <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-[#667085]">
+                            <span className="truncate">{act.projectTitle}</span>
+                            <span className="font-mono tabular-nums shrink-0">
+                              {new Date(act.timestamp).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             {/* User Profile Menu */}
             <div ref={profileRef} className="relative">
               <button
                 type="button"
-                onClick={() => setProfileMenuOpen((v) => !v)}
+                onClick={() => {
+                  setProfileMenuOpen((v) => !v);
+                  setNotificationsOpen(false);
+                }}
                 aria-expanded={profileMenuOpen}
                 aria-label="User profile menu"
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs font-medium text-[#172033] hover:bg-[#F7F8FA] transition-colors cursor-pointer"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#0F2942] text-[11px] font-bold text-white">
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#2447A8] text-[11px] font-bold text-white">
                   {initials || 'BR'}
                 </span>
-                <span className="hidden sm:inline max-w-[110px] truncate font-semibold text-slate-900">
+                <span className="hidden sm:inline max-w-[110px] truncate font-semibold text-[#172033]">
                   {userSettings.displayName || 'Workspace User'}
                 </span>
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                <ChevronDown className="h-3.5 w-3.5 text-[#667085]" />
               </button>
 
               {profileMenuOpen && (
-                <div className="animate-enter absolute right-0 mt-2 w-60 rounded-xl border border-slate-200 bg-white shadow-lg py-1.5 z-50">
-                  <div className="px-3.5 py-2.5 border-b border-slate-100">
-                    <p className="text-xs font-semibold text-slate-900 truncate">
+                <div className="animate-enter absolute right-0 mt-2 w-60 rounded-xl border border-[#E4E7EC] bg-white shadow-lg py-1.5 z-50">
+                  <div className="px-3.5 py-2.5 border-b border-[#E4E7EC]">
+                    <p className="text-xs font-semibold text-[#172033] truncate">
                       {userSettings.displayName || 'Product Lead'}
                     </p>
-                    <p className="text-[11px] text-slate-500 truncate">
+                    <p className="text-[11px] text-[#667085] truncate">
                       {userSettings.roleTitle} · {userSettings.organization}
                     </p>
                   </div>
@@ -440,17 +524,17 @@ export function AppShell({
                     <button
                       type="button"
                       onClick={() => handleNavClick('dashboard')}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-[#0F2942] cursor-pointer"
+                      className="flex w-full items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-[#475467] hover:bg-[#F7F8FA] hover:text-[#172033] cursor-pointer"
                     >
-                      <LayoutDashboard className="h-3.5 w-3.5 text-slate-400" />
+                      <LayoutDashboard className="h-3.5 w-3.5 text-[#667085]" />
                       <span>Dashboard Overview</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => handleNavClick('settings-account')}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-[#0F2942] cursor-pointer"
+                      className="flex w-full items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-[#475467] hover:bg-[#F7F8FA] hover:text-[#172033] cursor-pointer"
                     >
-                      <UserCircle2 className="h-3.5 w-3.5 text-slate-400" />
+                      <UserCircle2 className="h-3.5 w-3.5 text-[#667085]" />
                       <span>Profile &amp; Settings</span>
                     </button>
                     <button
@@ -459,19 +543,19 @@ export function AppShell({
                         onExportBackup();
                         setProfileMenuOpen(false);
                       }}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-[#0F2942] cursor-pointer"
+                      className="flex w-full items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-[#475467] hover:bg-[#F7F8FA] hover:text-[#172033] cursor-pointer"
                     >
-                      <Download className="h-3.5 w-3.5 text-slate-400" />
+                      <Download className="h-3.5 w-3.5 text-[#667085]" />
                       <span>Export Workspace JSON</span>
                     </button>
                   </div>
-                  <div className="border-t border-slate-100 pt-1">
+                  <div className="border-t border-[#E4E7EC] pt-1">
                     <button
                       type="button"
                       onClick={() => handleNavClick('landing')}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-[#0F2942] cursor-pointer"
+                      className="flex w-full items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-[#475467] hover:bg-[#F7F8FA] hover:text-[#172033] cursor-pointer"
                     >
-                      <Home className="h-3.5 w-3.5 text-slate-400" />
+                      <Home className="h-3.5 w-3.5 text-[#667085]" />
                       <span>Back to Website Home</span>
                     </button>
                   </div>

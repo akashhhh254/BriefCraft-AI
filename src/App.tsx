@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FileText, Sparkles } from 'lucide-react';
+import { Component, type ErrorInfo, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, FileText, Sparkles } from 'lucide-react';
 import type {
   ActivityEntry,
   AnalysisData,
@@ -62,6 +62,67 @@ const PROJECT_SCOPED_ROUTES: WorkspaceRoute[] = [
   'client-reports',
   'technical-reports',
 ];
+
+interface ErrorBoundaryProps {
+  onResetHome: () => void;
+  children: ReactNode;
+}
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+  message: string;
+}
+
+class WorkspaceErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { hasError: false, message: '' };
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return {
+      hasError: true,
+      message: error?.message || 'An unexpected rendering error occurred.',
+    };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('BriefReady UI error:', error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-[#F7F8FA] text-[#172033] flex items-center justify-center p-6">
+          <div className="max-w-md w-full rounded-xl border border-[#E4E7EC] bg-white p-8 text-center space-y-4 shadow-sm">
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg border border-[#FECDCA] bg-[#FEF3F2] text-[#B42318]">
+              <AlertTriangle className="h-5 w-5" />
+            </div>
+            <h1 className="font-display text-lg font-bold text-[#172033]">Something went wrong</h1>
+            <p className="text-sm text-[#475467] leading-relaxed">{this.state.message}</p>
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => this.setState({ hasError: false, message: '' })}
+                className="br-btn-primary px-4 py-2 text-sm"
+              >
+                Try Again
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  this.setState({ hasError: false, message: '' });
+                  this.props.onResetHome();
+                }}
+                className="br-btn-secondary px-4 py-2 text-sm"
+              >
+                Return to Home
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 export default function App() {
   const shareTokenFromUrl = useMemo(() => {
@@ -601,12 +662,12 @@ export default function App() {
   };
 
   const renderEmptyAnalyzedState = (featureName: string) => (
-    <div className="mx-auto max-w-xl rounded-xl border border-slate-200 bg-white p-10 text-center space-y-4">
-      <FileText className="h-9 w-9 text-[#0F2942] mx-auto" />
-      <h2 className="font-display text-lg font-bold text-slate-900">
+    <div className="mx-auto max-w-xl br-card p-10 text-center space-y-4">
+      <FileText className="h-9 w-9 text-[#2447A8] mx-auto" />
+      <h2 className="font-display text-lg font-bold text-[#172033]">
         No Analyzed Project Selected
       </h2>
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-[#475467]">
         Create and analyze a project request first to open {featureName}.
       </p>
       <button
@@ -616,7 +677,7 @@ export default function App() {
           setAnalysisError(null);
           setRoute('new-analysis');
         }}
-        className="inline-flex items-center gap-2 rounded-lg bg-[#0F2942] px-4 py-2 text-sm font-semibold text-white hover:bg-[#163A5C] transition-colors cursor-pointer"
+        className="br-btn-primary px-4 py-2 text-sm"
       >
         <Sparkles className="h-4 w-4" />
         <span>New Analysis</span>
@@ -654,9 +715,13 @@ export default function App() {
 
   if (route === 'landing') {
     return (
-      <>
+      <WorkspaceErrorBoundary onResetHome={() => setRoute('landing')}>
         <LandingPage
           projectCount={projects.length}
+          userSettings={settings}
+          onUpdateWorkspaceProfile={(patch) =>
+            setSettings((prev) => ({ ...prev, ...patch, theme: 'light' }))
+          }
           onStartAnalyzing={() => {
             setPrefillInput(null);
             setAnalysisError(null);
@@ -674,12 +739,12 @@ export default function App() {
           toasts={toasts}
           onDismiss={(id) => setToasts((p) => p.filter((t) => t.id !== id))}
         />
-      </>
+      </WorkspaceErrorBoundary>
     );
   }
 
   return (
-    <>
+    <WorkspaceErrorBoundary onResetHome={() => setRoute('landing')}>
       <AppShell
         activeRoute={route}
         onNavigate={handleNavigate}
@@ -690,6 +755,15 @@ export default function App() {
           setHasUnsavedChanges(false);
         }}
         userSettings={settings}
+        activities={activities}
+        onOpenNotificationsProject={(projectId) => {
+          const target = projects.find((p) => p.id === projectId);
+          if (target) {
+            handleOpenProject(target, 'analysis');
+          } else {
+            setRoute('dashboard');
+          }
+        }}
         onExportBackup={handleExportWorkspaceBackup}
         hasUnsavedChanges={hasUnsavedChanges}
       >
@@ -900,6 +974,6 @@ export default function App() {
         toasts={toasts}
         onDismiss={(id) => setToasts((p) => p.filter((t) => t.id !== id))}
       />
-    </>
+    </WorkspaceErrorBoundary>
   );
 }

@@ -138,8 +138,8 @@ export function ReportWorkspaceView({
 
   if (!analysis) {
     return (
-      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center">
-        <p className="text-sm text-slate-600 dark:text-slate-400">
+      <div className="mx-auto max-w-2xl rounded-xl border border-[#E4E7EC] bg-white p-8 text-center">
+        <p className="text-sm text-[#475467]">
           Analyze this project first before editing or exporting reports.
         </p>
       </div>
@@ -851,12 +851,13 @@ export function ReportWorkspaceView({
     return (
       <div className="space-y-5">
         {/* Heading & Custom Note */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-4 border-b border-[#E4E7EC]">
           <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+            <label htmlFor="edit-section-heading" className="br-label">
               Section Heading Override
             </label>
             <input
+              id="edit-section-heading"
               type="text"
               value={customHeading}
               onChange={(e) =>
@@ -867,14 +868,15 @@ export function ReportWorkspaceView({
                   },
                 })
               }
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm"
+              className="br-input"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+            <label htmlFor="edit-section-note" className="br-label">
               Custom Author Note (appears in exported report)
             </label>
             <input
+              id="edit-section-note"
               type="text"
               value={customNote}
               onChange={(e) =>
@@ -886,7 +888,7 @@ export function ReportWorkspaceView({
                 })
               }
               placeholder="Optional note for client or engineering team..."
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm"
+              className="br-input"
             />
           </div>
         </div>
@@ -896,25 +898,27 @@ export function ReportWorkspaceView({
           k === 'projectOverview' ||
           k === 'finalProjectBrief') && (
           <div className="space-y-4">
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label htmlFor="edit-section-content" className="br-label">
               Section Content
             </label>
             <textarea
+              id="edit-section-content"
               rows={8}
               value={String((analysis as unknown as Record<string, unknown>)[k] ?? '')}
               onChange={(e) => updateAnalysis({ [k]: e.target.value } as Partial<AnalysisData>)}
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-sm leading-relaxed"
+              className="br-input leading-relaxed"
             />
             {k === 'projectOverview' && (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="edit-problem-statement" className="br-label">
                   Problem Statement
                 </label>
                 <textarea
+                  id="edit-problem-statement"
                   rows={4}
                   value={analysis.problemStatement}
                   onChange={(e) => updateAnalysis({ problemStatement: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-sm"
+                  className="br-input"
                 />
               </div>
             )}
@@ -924,7 +928,7 @@ export function ReportWorkspaceView({
         {k === 'confirmedRequirements' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <span className="text-xs font-semibold text-[#475467]">
                 Editable Confirmed Requirements Table ({analysis.confirmedRequirements.length} rows)
               </span>
               <button
@@ -943,7 +947,7 @@ export function ReportWorkspaceView({
                     ],
                   })
                 }
-                className="inline-flex items-center gap-1 rounded-md bg-[#0F2942] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#163A5C] cursor-pointer"
+                className="br-btn-primary px-3 py-1.5 text-xs"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Row</span>
@@ -952,10 +956,11 @@ export function ReportWorkspaceView({
             {analysis.confirmedRequirements.map((row, idx) => (
               <div
                 key={row.id}
-                className="grid grid-cols-1 md:grid-cols-12 gap-2 rounded-lg border border-slate-200 dark:border-slate-800 p-3"
+                className="grid grid-cols-1 md:grid-cols-12 gap-2 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] p-3"
               >
                 <input
                   type="text"
+                  aria-label="Requirement title"
                   value={row.title}
                   placeholder="Title"
                   onChange={(e) => {
@@ -963,10 +968,11 @@ export function ReportWorkspaceView({
                     next[idx] = { ...row, title: e.target.value };
                     updateAnalysis({ confirmedRequirements: next });
                   }}
-                  className="md:col-span-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+                  className="md:col-span-3 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] placeholder:text-[#667085] focus:border-[#2447A8] focus:outline-none"
                 />
                 <input
                   type="text"
+                  aria-label="Requirement description"
                   value={row.description}
                   placeholder="Description"
                   onChange={(e) => {
@@ -974,24 +980,26 @@ export function ReportWorkspaceView({
                     next[idx] = { ...row, description: e.target.value };
                     updateAnalysis({ confirmedRequirements: next });
                   }}
-                  className="md:col-span-4 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+                  className="md:col-span-4 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] placeholder:text-[#667085] focus:border-[#2447A8] focus:outline-none"
                 />
                 <select
+                  aria-label="Requirement priority"
                   value={row.priority}
                   onChange={(e) => {
                     const next = [...analysis.confirmedRequirements];
                     next[idx] = { ...row, priority: e.target.value as Priority };
                     updateAnalysis({ confirmedRequirements: next });
                   }}
-                  className="md:col-span-2 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5 text-xs"
+                  className="md:col-span-2 rounded border border-[#D0D5DD] bg-white px-2 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
                 >
-                  <option value="Critical">Critical</option>
-                  <option value="High">High</option>
-                  <option value="Medium">Medium</option>
-                  <option value="Low">Low</option>
+                  <option value="Critical" className="bg-white text-[#172033]">Critical</option>
+                  <option value="High" className="bg-white text-[#172033]">High</option>
+                  <option value="Medium" className="bg-white text-[#172033]">Medium</option>
+                  <option value="Low" className="bg-white text-[#172033]">Low</option>
                 </select>
                 <input
                   type="text"
+                  aria-label="Requirement evidence"
                   value={row.evidence}
                   placeholder="Evidence"
                   onChange={(e) => {
@@ -999,10 +1007,11 @@ export function ReportWorkspaceView({
                     next[idx] = { ...row, evidence: e.target.value };
                     updateAnalysis({ confirmedRequirements: next });
                   }}
-                  className="md:col-span-2 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+                  className="md:col-span-2 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] placeholder:text-[#667085] focus:border-[#2447A8] focus:outline-none"
                 />
                 <button
                   type="button"
+                  aria-label="Delete requirement row"
                   onClick={() =>
                     updateAnalysis({
                       confirmedRequirements: analysis.confirmedRequirements.filter(
@@ -1010,7 +1019,7 @@ export function ReportWorkspaceView({
                       ),
                     })
                   }
-                  className="md:col-span-1 flex items-center justify-center text-slate-400 hover:text-red-600 cursor-pointer"
+                  className="md:col-span-1 flex items-center justify-center text-[#667085] hover:text-[#B42318] cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -1022,7 +1031,7 @@ export function ReportWorkspaceView({
         {k === 'missingRequirements' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <span className="text-xs font-semibold text-[#475467]">
                 Editable Missing Requirements ({analysis.missingRequirements.length} rows)
               </span>
               <button
@@ -1040,7 +1049,7 @@ export function ReportWorkspaceView({
                     ],
                   })
                 }
-                className="inline-flex items-center gap-1 rounded-md bg-[#0F2942] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#163A5C] cursor-pointer"
+                className="br-btn-primary px-3 py-1.5 text-xs"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Row</span>
@@ -1049,50 +1058,54 @@ export function ReportWorkspaceView({
             {analysis.missingRequirements.map((row, idx) => (
               <div
                 key={row.id}
-                className="grid grid-cols-1 md:grid-cols-12 gap-2 rounded-lg border border-slate-200 dark:border-slate-800 p-3"
+                className="grid grid-cols-1 md:grid-cols-12 gap-2 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] p-3"
               >
                 <input
                   type="text"
+                  aria-label="Missing detail"
                   value={row.detail}
                   onChange={(e) => {
                     const next = [...analysis.missingRequirements];
                     next[idx] = { ...row, detail: e.target.value };
                     updateAnalysis({ missingRequirements: next });
                   }}
-                  className="md:col-span-4 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+                  className="md:col-span-4 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
                 />
                 <input
                   type="text"
+                  aria-label="Missing detail reason"
                   value={row.reason}
                   onChange={(e) => {
                     const next = [...analysis.missingRequirements];
                     next[idx] = { ...row, reason: e.target.value };
                     updateAnalysis({ missingRequirements: next });
                   }}
-                  className="md:col-span-5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+                  className="md:col-span-5 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
                 />
                 <select
+                  aria-label="Missing detail importance"
                   value={row.importance}
                   onChange={(e) => {
                     const next = [...analysis.missingRequirements];
                     next[idx] = { ...row, importance: e.target.value as Priority };
                     updateAnalysis({ missingRequirements: next });
                   }}
-                  className="md:col-span-2 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5 text-xs"
+                  className="md:col-span-2 rounded border border-[#D0D5DD] bg-white px-2 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
                 >
-                  <option value="Critical">Critical</option>
-                  <option value="High">High</option>
-                  <option value="Medium">Medium</option>
-                  <option value="Low">Low</option>
+                  <option value="Critical" className="bg-white text-[#172033]">Critical</option>
+                  <option value="High" className="bg-white text-[#172033]">High</option>
+                  <option value="Medium" className="bg-white text-[#172033]">Medium</option>
+                  <option value="Low" className="bg-white text-[#172033]">Low</option>
                 </select>
                 <button
                   type="button"
+                  aria-label="Delete missing requirement row"
                   onClick={() =>
                     updateAnalysis({
                       missingRequirements: analysis.missingRequirements.filter((_, i) => i !== idx),
                     })
                   }
-                  className="md:col-span-1 flex items-center justify-center text-slate-400 hover:text-red-600 cursor-pointer"
+                  className="md:col-span-1 flex items-center justify-center text-[#667085] hover:text-[#B42318] cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -1104,7 +1117,7 @@ export function ReportWorkspaceView({
         {k === 'functionalRequirements' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <span className="text-xs font-semibold text-[#475467]">
                 Editable Functional Requirements ({analysis.functionalRequirements.length} rows)
               </span>
               <button
@@ -1124,7 +1137,7 @@ export function ReportWorkspaceView({
                     ],
                   })
                 }
-                className="inline-flex items-center gap-1 rounded-md bg-[#0F2942] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#163A5C] cursor-pointer"
+                className="br-btn-primary px-3 py-1.5 text-xs"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Row</span>
@@ -1133,54 +1146,59 @@ export function ReportWorkspaceView({
             {analysis.functionalRequirements.map((row, idx) => (
               <div
                 key={row.id}
-                className="grid grid-cols-1 md:grid-cols-12 gap-2 rounded-lg border border-slate-200 dark:border-slate-800 p-3"
+                className="grid grid-cols-1 md:grid-cols-12 gap-2 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] p-3"
               >
                 <input
                   type="text"
+                  aria-label="Functional requirement code"
                   value={row.code}
                   onChange={(e) => {
                     const next = [...analysis.functionalRequirements];
                     next[idx] = { ...row, code: e.target.value };
                     updateAnalysis({ functionalRequirements: next });
                   }}
-                  className="md:col-span-2 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs font-mono"
+                  className="md:col-span-2 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs font-mono text-[#172033] focus:border-[#2447A8] focus:outline-none"
                 />
                 <input
                   type="text"
+                  aria-label="Functional requirement title"
                   value={row.title}
                   onChange={(e) => {
                     const next = [...analysis.functionalRequirements];
                     next[idx] = { ...row, title: e.target.value };
                     updateAnalysis({ functionalRequirements: next });
                   }}
-                  className="md:col-span-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+                  className="md:col-span-3 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
                 />
                 <input
                   type="text"
+                  aria-label="Functional requirement description"
                   value={row.description}
                   onChange={(e) => {
                     const next = [...analysis.functionalRequirements];
                     next[idx] = { ...row, description: e.target.value };
                     updateAnalysis({ functionalRequirements: next });
                   }}
-                  className="md:col-span-4 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+                  className="md:col-span-4 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
                 />
                 <select
+                  aria-label="Functional requirement priority"
                   value={row.priority}
                   onChange={(e) => {
                     const next = [...analysis.functionalRequirements];
                     next[idx] = { ...row, priority: e.target.value as Priority };
                     updateAnalysis({ functionalRequirements: next });
                   }}
-                  className="md:col-span-2 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5 text-xs"
+                  className="md:col-span-2 rounded border border-[#D0D5DD] bg-white px-2 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
                 >
-                  <option value="Critical">Critical</option>
-                  <option value="High">High</option>
-                  <option value="Medium">Medium</option>
-                  <option value="Low">Low</option>
+                  <option value="Critical" className="bg-white text-[#172033]">Critical</option>
+                  <option value="High" className="bg-white text-[#172033]">High</option>
+                  <option value="Medium" className="bg-white text-[#172033]">Medium</option>
+                  <option value="Low" className="bg-white text-[#172033]">Low</option>
                 </select>
                 <button
                   type="button"
+                  aria-label="Delete functional requirement row"
                   onClick={() =>
                     updateAnalysis({
                       functionalRequirements: analysis.functionalRequirements.filter(
@@ -1188,7 +1206,7 @@ export function ReportWorkspaceView({
                       ),
                     })
                   }
-                  className="md:col-span-1 flex items-center justify-center text-slate-400 hover:text-red-600 cursor-pointer"
+                  className="md:col-span-1 flex items-center justify-center text-[#667085] hover:text-[#B42318] cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -1200,7 +1218,7 @@ export function ReportWorkspaceView({
         {k === 'developmentMilestones' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <span className="text-xs font-semibold text-[#475467]">
                 Editable Development Milestones ({analysis.developmentMilestones.length} phases)
               </span>
               <button
@@ -1219,7 +1237,7 @@ export function ReportWorkspaceView({
                     ],
                   })
                 }
-                className="inline-flex items-center gap-1 rounded-md bg-[#0F2942] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#163A5C] cursor-pointer"
+                className="br-btn-primary px-3 py-1.5 text-xs"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Phase</span>
@@ -1228,20 +1246,22 @@ export function ReportWorkspaceView({
             {analysis.developmentMilestones.map((row, idx) => (
               <div
                 key={row.id}
-                className="grid grid-cols-1 md:grid-cols-12 gap-2 rounded-lg border border-slate-200 dark:border-slate-800 p-3"
+                className="grid grid-cols-1 md:grid-cols-12 gap-2 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] p-3"
               >
                 <input
                   type="text"
+                  aria-label="Milestone phase"
                   value={row.phase}
                   onChange={(e) => {
                     const next = [...analysis.developmentMilestones];
                     next[idx] = { ...row, phase: e.target.value };
                     updateAnalysis({ developmentMilestones: next });
                   }}
-                  className="md:col-span-3 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+                  className="md:col-span-3 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
                 />
                 <input
                   type="text"
+                  aria-label="Milestone deliverables"
                   value={row.deliverables.join('; ')}
                   onChange={(e) => {
                     const next = [...analysis.developmentMilestones];
@@ -1251,30 +1271,33 @@ export function ReportWorkspaceView({
                     };
                     updateAnalysis({ developmentMilestones: next });
                   }}
-                  className="md:col-span-4 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+                  className="md:col-span-4 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
                 />
                 <input
                   type="text"
+                  aria-label="Milestone dependencies"
                   value={row.dependencies}
                   onChange={(e) => {
                     const next = [...analysis.developmentMilestones];
                     next[idx] = { ...row, dependencies: e.target.value };
                     updateAnalysis({ developmentMilestones: next });
                   }}
-                  className="md:col-span-2 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+                  className="md:col-span-2 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
                 />
                 <input
                   type="text"
+                  aria-label="Milestone duration estimate"
                   value={row.durationEstimate}
                   onChange={(e) => {
                     const next = [...analysis.developmentMilestones];
                     next[idx] = { ...row, durationEstimate: e.target.value };
                     updateAnalysis({ developmentMilestones: next });
                   }}
-                  className="md:col-span-2 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+                  className="md:col-span-2 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
                 />
                 <button
                   type="button"
+                  aria-label="Delete milestone phase"
                   onClick={() =>
                     updateAnalysis({
                       developmentMilestones: analysis.developmentMilestones.filter(
@@ -1282,7 +1305,7 @@ export function ReportWorkspaceView({
                       ),
                     })
                   }
-                  className="md:col-span-1 flex items-center justify-center text-slate-400 hover:text-red-600 cursor-pointer"
+                  className="md:col-span-1 flex items-center justify-center text-[#667085] hover:text-[#B42318] cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -1295,7 +1318,7 @@ export function ReportWorkspaceView({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {(['inScope', 'outOfScope', 'toBeConfirmed'] as const).map((scopeKey) => (
               <div key={scopeKey}>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label htmlFor={`scope-${scopeKey}`} className="br-label mb-1.5">
                   {scopeKey === 'inScope'
                     ? 'In Scope (one per line)'
                     : scopeKey === 'outOfScope'
@@ -1303,6 +1326,7 @@ export function ReportWorkspaceView({
                     : 'To Be Confirmed (one per line)'}
                 </label>
                 <textarea
+                  id={`scope-${scopeKey}`}
                   rows={6}
                   value={analysis.projectScope[scopeKey].join('\n')}
                   onChange={(e) =>
@@ -1313,7 +1337,7 @@ export function ReportWorkspaceView({
                       },
                     })
                   }
-                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs leading-relaxed"
+                  className="br-input text-xs leading-relaxed"
                 />
               </div>
             ))}
@@ -1331,10 +1355,11 @@ export function ReportWorkspaceView({
           'projectScope',
         ].includes(k) && (
           <div className="space-y-2">
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label htmlFor="edit-json-section" className="br-label">
               Structured JSON Editor for {SECTION_LABELS[k] || k}
             </label>
             <textarea
+              id="edit-json-section"
               rows={10}
               defaultValue={JSON.stringify(
                 (analysis as unknown as Record<string, unknown>)[k],
@@ -1349,7 +1374,7 @@ export function ReportWorkspaceView({
                   onNotify('error', 'Invalid JSON syntax — edit reverted on blur');
                 }
               }}
-              className="w-full font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs"
+              className="br-input font-mono text-xs"
             />
           </div>
         )}
@@ -1360,21 +1385,21 @@ export function ReportWorkspaceView({
   return (
     <div className="mx-auto max-w-7xl space-y-5">
       {/* Toolbar (hidden in print) */}
-      <div className="no-print rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-4">
+      <div className="no-print br-card p-4 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
             {/* Report Type Switcher */}
-            <div className="flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 p-1">
+            <div className="flex items-center gap-1 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] p-1">
               <button
                 type="button"
                 onClick={() => {
                   setReportType('client');
                   setCurrentPageIdx(0);
                 }}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                   reportType === 'client'
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'bg-white text-[#172033] shadow-xs'
+                    : 'text-[#475467] hover:text-[#172033]'
                 }`}
               >
                 Client-Ready Report
@@ -1385,10 +1410,10 @@ export function ReportWorkspaceView({
                   setReportType('developer');
                   setCurrentPageIdx(0);
                 }}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                   reportType === 'developer'
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'bg-white text-[#172033] shadow-xs'
+                    : 'text-[#475467] hover:text-[#172033]'
                 }`}
               >
                 Developer Technical Report
@@ -1396,14 +1421,14 @@ export function ReportWorkspaceView({
             </div>
 
             {/* Preview vs Edit Switcher */}
-            <div className="flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 p-1">
+            <div className="flex items-center gap-1 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] p-1">
               <button
                 type="button"
                 onClick={() => setMode('preview')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md whitespace-nowrap cursor-pointer ${
                   mode === 'preview'
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'bg-white text-[#172033] shadow-xs'
+                    : 'text-[#475467] hover:text-[#172033]'
                 }`}
               >
                 <Eye className="h-3.5 w-3.5" />
@@ -1412,16 +1437,17 @@ export function ReportWorkspaceView({
               <button
                 type="button"
                 onClick={() => setMode('edit')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md whitespace-nowrap cursor-pointer ${
                   mode === 'edit'
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'bg-white text-[#172033] shadow-xs'
+                    : 'text-[#475467] hover:text-[#172033]'
                 }`}
               >
                 <Edit3 className="h-3.5 w-3.5" />
                 <span>Edit Document</span>
               </button>
             </div>
+
             {/* Report Template Selector */}
             <select
               aria-label="Report Template"
@@ -1429,11 +1455,17 @@ export function ReportWorkspaceView({
               onChange={(e) =>
                 updateCustomizations({ template: e.target.value as ReportTemplate })
               }
-              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200"
+              className="rounded-lg border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#172033] focus:border-[#2447A8] focus:outline-none"
             >
-              <option value="minimal">Template: Minimal Professional</option>
-              <option value="corporate">Template: Corporate Business</option>
-              <option value="developer">Template: Developer Technical</option>
+              <option value="minimal" className="bg-white text-[#172033]">
+                Template: Minimal Professional
+              </option>
+              <option value="corporate" className="bg-white text-[#172033]">
+                Template: Corporate Business
+              </option>
+              <option value="developer" className="bg-white text-[#172033]">
+                Template: Developer Technical
+              </option>
             </select>
           </div>
 
@@ -1442,10 +1474,10 @@ export function ReportWorkspaceView({
             <button
               type="button"
               onClick={onSaveProject}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium whitespace-nowrap cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                 hasUnsavedChanges
-                  ? 'border-amber-400 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
-                  : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  ? 'border-[#FEDF89] bg-[#FFFAEB] text-[#B54708] hover:bg-[#FEF0C7]'
+                  : 'border-[#D0D5DD] bg-white text-[#172033] hover:bg-[#F7F8FA]'
               }`}
             >
               <Save className="h-3.5 w-3.5" />
@@ -1455,7 +1487,7 @@ export function ReportWorkspaceView({
             <button
               type="button"
               onClick={handleShare}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+              className="br-btn-secondary px-3 py-2 text-xs whitespace-nowrap"
             >
               <Link2 className="h-3.5 w-3.5" />
               <span>{project.shareEnabled ? 'Copy Share Link' : 'Share Link'}</span>
@@ -1479,7 +1511,7 @@ export function ReportWorkspaceView({
                 });
                 onNotify('success', 'Downloaded Markdown report');
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+              className="br-btn-secondary px-3 py-2 text-xs whitespace-nowrap"
             >
               <FileCode2 className="h-3.5 w-3.5" />
               <span>MD</span>
@@ -1497,7 +1529,7 @@ export function ReportWorkspaceView({
                 });
                 window.print();
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+              className="br-btn-secondary px-3 py-2 text-xs whitespace-nowrap"
             >
               <Printer className="h-3.5 w-3.5" />
               <span>Print A4</span>
@@ -1507,7 +1539,7 @@ export function ReportWorkspaceView({
               type="button"
               disabled={exportingType === 'docx'}
               onClick={handleExportDocx}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="br-btn-secondary px-3.5 py-2 text-xs disabled:opacity-50 whitespace-nowrap"
             >
               {exportingType === 'docx' ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1521,7 +1553,7 @@ export function ReportWorkspaceView({
               type="button"
               disabled={exportingType === 'pdf'}
               onClick={handleExportPdf}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2942] px-4 py-2 text-xs font-semibold text-white hover:bg-[#163A5C] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="br-btn-primary px-4 py-2 text-xs disabled:opacity-50 whitespace-nowrap"
             >
               {exportingType === 'pdf' ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1535,29 +1567,32 @@ export function ReportWorkspaceView({
 
         {/* Preview Controls */}
         {mode === 'preview' && (
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E4E7EC] text-xs">
             <div className="flex flex-wrap items-center gap-4">
-              <label className="inline-flex items-center gap-1.5 cursor-pointer text-slate-600 dark:text-slate-300">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium text-[#172033]">
                 <input
                   type="checkbox"
                   checked={includeCoverPage}
                   onChange={(e) => setIncludeCoverPage(e.target.checked)}
+                  className="h-4 w-4 rounded border-[#D0D5DD] accent-[#2447A8]"
                 />
                 <span>Cover Page</span>
               </label>
-              <label className="inline-flex items-center gap-1.5 cursor-pointer text-slate-600 dark:text-slate-300">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium text-[#172033]">
                 <input
                   type="checkbox"
                   checked={includeToc}
                   onChange={(e) => setIncludeToc(e.target.checked)}
+                  className="h-4 w-4 rounded border-[#D0D5DD] accent-[#2447A8]"
                 />
                 <span>Table of Contents</span>
               </label>
-              <label className="inline-flex items-center gap-1.5 cursor-pointer text-slate-600 dark:text-slate-300">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium text-[#172033]">
                 <input
                   type="checkbox"
                   checked={showAllPages}
                   onChange={(e) => setShowAllPages(e.target.checked)}
+                  className="h-4 w-4 rounded border-[#D0D5DD] accent-[#2447A8]"
                 />
                 <span>Show All Pages</span>
               </label>
@@ -1568,22 +1603,24 @@ export function ReportWorkspaceView({
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
+                    aria-label="Previous page"
                     disabled={currentPageIdx <= 0}
                     onClick={() => setCurrentPageIdx((i) => Math.max(0, i - 1))}
-                    className="p-1 rounded border border-slate-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                    className="p-1 rounded border border-[#D0D5DD] bg-white text-[#172033] hover:bg-[#F7F8FA] disabled:opacity-40 cursor-pointer"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                   </button>
-                  <span className="font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                  <span className="font-mono tabular-nums text-[#475467]">
                     Page {currentPageIdx + 1} / {previewPages.length}
                   </span>
                   <button
                     type="button"
+                    aria-label="Next page"
                     disabled={currentPageIdx >= previewPages.length - 1}
                     onClick={() =>
                       setCurrentPageIdx((i) => Math.min(previewPages.length - 1, i + 1))
                     }
-                    className="p-1 rounded border border-slate-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                    className="p-1 rounded border border-[#D0D5DD] bg-white text-[#172033] hover:bg-[#F7F8FA] disabled:opacity-40 cursor-pointer"
                   >
                     <ChevronRight className="h-3.5 w-3.5" />
                   </button>
@@ -1595,18 +1632,18 @@ export function ReportWorkspaceView({
                   type="button"
                   onClick={() => setZoom((z) => Math.max(65, z - 10))}
                   aria-label="Zoom out"
-                  className="p-1 rounded border border-slate-200 dark:border-slate-700 cursor-pointer"
+                  className="p-1 rounded border border-[#D0D5DD] bg-white text-[#172033] hover:bg-[#F7F8FA] cursor-pointer"
                 >
                   <ZoomOut className="h-3.5 w-3.5" />
                 </button>
-                <span className="font-mono tabular-nums w-10 text-center text-slate-600 dark:text-slate-300">
+                <span className="font-mono tabular-nums w-10 text-center text-[#172033]">
                   {zoom}%
                 </span>
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.min(130, z + 10))}
                   aria-label="Zoom in"
-                  className="p-1 rounded border border-slate-200 dark:border-slate-700 cursor-pointer"
+                  className="p-1 rounded border border-[#D0D5DD] bg-white text-[#172033] hover:bg-[#F7F8FA] cursor-pointer"
                 >
                   <ZoomIn className="h-3.5 w-3.5" />
                 </button>
@@ -1621,78 +1658,91 @@ export function ReportWorkspaceView({
         <div className="no-print grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Document Metadata & Section Reordering */}
           <div className="lg:col-span-4 space-y-4">
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+            <div className="br-card p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
+                <h2 className="font-display text-sm font-semibold text-[#172033]">
                   Document Details
                 </h2>
                 <button
                   type="button"
                   onClick={onRestoreOriginal}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-red-600 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#475467] hover:text-[#B42318] cursor-pointer"
                 >
                   <RotateCcw className="h-3 w-3" />
                   <span>Restore AI Content</span>
                 </button>
               </div>
               <div>
-                <label className="block text-xs text-slate-500 mb-1">Report Title</label>
+                <label htmlFor="doc-report-title" className="br-label">
+                  Report Title
+                </label>
                 <input
+                  id="doc-report-title"
                   type="text"
                   value={docTitle}
                   onChange={(e) => {
                     updateAnalysis({ projectTitle: e.target.value });
                     updateCustomizations({ reportTitleOverride: e.target.value });
                   }}
-                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-sm"
+                  className="br-input py-1.5 text-sm"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-xs text-slate-500 mb-1">Client Name</label>
+                  <label htmlFor="doc-client-name" className="br-label">
+                    Client Name
+                  </label>
                   <input
+                    id="doc-client-name"
                     type="text"
                     value={customizations.clientName || ''}
                     onChange={(e) => updateCustomizations({ clientName: e.target.value })}
                     placeholder="Client / Org"
-                    className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+                    className="br-input px-2.5 py-1.5 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-500 mb-1">Version</label>
+                  <label htmlFor="doc-version-label" className="br-label">
+                    Version
+                  </label>
                   <input
+                    id="doc-version-label"
                     type="text"
                     value={customizations.versionLabel || 'v1.0'}
                     onChange={(e) => updateCustomizations({ versionLabel: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+                    className="br-input px-2.5 py-1.5 text-xs"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs text-slate-500 mb-1">Prepared By</label>
+                <label htmlFor="doc-prepared-by" className="br-label">
+                  Prepared By
+                </label>
                 <input
+                  id="doc-prepared-by"
                   type="text"
                   value={customizations.authorName || settings.displayName}
                   onChange={(e) => updateCustomizations({ authorName: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+                  className="br-input px-2.5 py-1.5 text-xs"
                 />
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-1">
-              <p className="px-2 pb-1 text-xs font-semibold text-slate-500">
+            <div className="br-card p-3 space-y-1">
+              <p className="px-2 pb-1 text-xs font-semibold text-[#475467]">
                 Sections &amp; Visibility ({reportType === 'client' ? 'Client Report' : 'Developer Report'})
               </p>
               {allModeSections.map((key) => {
                 const isHidden = customizations.hiddenSections?.includes(key);
+                const isSelected = selectedEditSection === key;
                 return (
                   <div
                     key={key}
-                    className={`flex items-center justify-between gap-1 rounded-lg px-2 py-1.5 text-xs ${
-                      selectedEditSection === key
-                        ? 'bg-[#0F2942] text-white font-semibold'
-                        : 'text-slate-600 hover:bg-slate-50'
-                    } ${isHidden ? 'opacity-50' : ''}`}
+                    className={`flex items-center justify-between gap-1 rounded-lg px-2 py-1.5 text-xs transition-colors ${
+                      isSelected
+                        ? 'bg-[#2447A8] text-white font-semibold'
+                        : 'text-[#475467] hover:bg-[#F7F8FA] hover:text-[#172033]'
+                    } ${isHidden ? 'opacity-60' : ''}`}
                   >
                     <button
                       type="button"
@@ -1705,7 +1755,12 @@ export function ReportWorkspaceView({
                       type="button"
                       onClick={() => toggleSectionVisibility(key)}
                       title={isHidden ? 'Show section in export' : 'Hide section from export'}
-                      className="p-0.5 text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                      aria-label={isHidden ? 'Show section in export' : 'Hide section from export'}
+                      className={`p-0.5 cursor-pointer ${
+                        isSelected
+                          ? 'text-white/80 hover:text-white'
+                          : 'text-[#667085] hover:text-[#172033]'
+                      }`}
                     >
                       {isHidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                     </button>
@@ -1713,7 +1768,12 @@ export function ReportWorkspaceView({
                       type="button"
                       onClick={() => moveSection(key, -1)}
                       title="Move up"
-                      className="p-0.5 text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                      aria-label="Move section up"
+                      className={`p-0.5 cursor-pointer ${
+                        isSelected
+                          ? 'text-white/80 hover:text-white'
+                          : 'text-[#667085] hover:text-[#172033]'
+                      }`}
                     >
                       <ArrowUp className="h-3 w-3" />
                     </button>
@@ -1721,7 +1781,12 @@ export function ReportWorkspaceView({
                       type="button"
                       onClick={() => moveSection(key, 1)}
                       title="Move down"
-                      className="p-0.5 text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                      aria-label="Move section down"
+                      className={`p-0.5 cursor-pointer ${
+                        isSelected
+                          ? 'text-white/80 hover:text-white'
+                          : 'text-[#667085] hover:text-[#172033]'
+                      }`}
                     >
                       <ArrowDown className="h-3 w-3" />
                     </button>
@@ -1732,8 +1797,8 @@ export function ReportWorkspaceView({
           </div>
 
           {/* Active Section Editor */}
-          <div className="lg:col-span-8 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6">
-            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white mb-4">
+          <div className="lg:col-span-8 br-card p-5 sm:p-6">
+            <h2 className="font-display text-lg font-bold text-[#172033] mb-4">
               Editing: {SECTION_LABELS[selectedEditSection] || selectedEditSection}
             </h2>
             {renderEditorSection()}
@@ -1776,10 +1841,10 @@ export function ReportWorkspaceView({
                         <div
                           className={`font-display text-lg font-bold ${
                             activeTemplate === 'corporate'
-                              ? 'text-blue-900'
+                              ? 'text-[#193987]'
                               : activeTemplate === 'developer'
-                              ? 'text-slate-900 font-mono'
-                              : 'text-[#0F2942]'
+                              ? 'text-[#172033] font-mono'
+                              : 'text-[#2447A8]'
                           }`}
                         >
                           BriefReady
@@ -1789,10 +1854,10 @@ export function ReportWorkspaceView({
                           <p
                             className={`text-[10pt] font-bold tracking-wider uppercase mb-3 ${
                               activeTemplate === 'corporate'
-                                ? 'text-blue-800'
+                                ? 'text-[#193987]'
                                 : activeTemplate === 'developer'
-                                ? 'text-blue-600 font-mono'
-                                : 'text-[#0F2942]'
+                                ? 'text-[#2447A8] font-mono'
+                                : 'text-[#2447A8]'
                             }`}
                           >
                             {reportLabel}
@@ -1883,10 +1948,10 @@ export function ReportWorkspaceView({
                         <h2
                           className={`font-display text-xl font-bold text-slate-950 pb-2 border-b-2 mb-5 ${
                             activeTemplate === 'corporate'
-                              ? 'border-blue-900'
+                              ? 'border-[#193987]'
                               : activeTemplate === 'developer'
-                              ? 'border-slate-900'
-                              : 'border-[#0F2942]'
+                              ? 'border-[#172033]'
+                              : 'border-[#2447A8]'
                           }`}
                         >
                           Table of Contents

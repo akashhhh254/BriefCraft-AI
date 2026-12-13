@@ -22,29 +22,29 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
       {toasts.map((t) => (
         <div
           key={t.id}
-          className={`pointer-events-auto flex items-start gap-3 rounded-lg border px-4 py-3 shadow-md text-sm transition-all ${
+          className={`pointer-events-auto flex items-start gap-3 rounded-lg border px-4 py-3 shadow-lg text-sm bg-white text-[#172033] transition-all ${
             t.type === 'success'
-              ? 'bg-white dark:bg-slate-900 border-emerald-300 dark:border-emerald-800 text-slate-900 dark:text-slate-100'
+              ? 'border-[#ABEFC6]'
               : t.type === 'error'
-              ? 'bg-white dark:bg-slate-900 border-red-300 dark:border-red-800 text-slate-900 dark:text-slate-100'
-              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100'
+              ? 'border-[#FECDCA]'
+              : 'border-[#C7D7FE]'
           }`}
         >
           {t.type === 'success' && (
-            <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+            <CheckCircle2 className="h-4 w-4 text-[#067647] shrink-0 mt-0.5" />
           )}
           {t.type === 'error' && (
-            <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+            <AlertTriangle className="h-4 w-4 text-[#B42318] shrink-0 mt-0.5" />
           )}
           {t.type === 'info' && (
-            <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+            <Info className="h-4 w-4 text-[#2447A8] shrink-0 mt-0.5" />
           )}
-          <span className="flex-1 leading-snug">{t.message}</span>
+          <span className="flex-1 leading-snug font-medium text-[#172033]">{t.message}</span>
           <button
             type="button"
             onClick={() => onDismiss(t.id)}
             aria-label="Dismiss notification"
-            className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 shrink-0"
+            className="text-[#667085] hover:text-[#172033] shrink-0 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>

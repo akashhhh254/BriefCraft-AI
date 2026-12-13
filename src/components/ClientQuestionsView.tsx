@@ -86,14 +86,14 @@ export function ClientQuestionsView({
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-[#E4E7EC]">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#172033]">
             Client Clarification Questions
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#475467]">
             {projectTitle} ·{' '}
-            <span className="font-mono tabular-nums">
+            <span className="font-mono tabular-nums font-semibold text-[#172033]">
               {answeredCount}/{questions.length}
             </span>{' '}
             answered
@@ -104,7 +104,7 @@ export function ClientQuestionsView({
           <button
             type="button"
             onClick={() => setShowAddForm((s) => !s)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+            className="br-btn-secondary text-xs sm:text-sm"
           >
             <Plus className="h-4 w-4" />
             <span>Add Custom Question</span>
@@ -112,7 +112,7 @@ export function ClientQuestionsView({
           <button
             type="button"
             onClick={() => onUpdateQuestions(questions, true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+            className="br-btn-secondary text-xs sm:text-sm"
           >
             <Save className="h-4 w-4" />
             <span>Save Responses</span>
@@ -121,77 +121,92 @@ export function ClientQuestionsView({
             type="button"
             disabled={isReanalyzing}
             onClick={() => onReanalyzeWithAnswers(questions)}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#0F2942] px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#163A5C] disabled:opacity-60 whitespace-nowrap cursor-pointer"
+            className="br-btn-primary text-xs sm:text-sm"
           >
             {isReanalyzing ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <RefreshCw className="h-4 w-4" />
             )}
-            <span>
-              {isReanalyzing ? 'Re-Analyzing...' : 'Submit Answers & Re-Analyze'}
-            </span>
+            <span>{isReanalyzing ? 'Re-Analyzing...' : 'Submit Answers & Re-Analyze'}</span>
           </button>
         </div>
       </div>
 
       {/* Add Custom Question Panel */}
       {showAddForm && (
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-          <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
+        <div className="br-card p-5 space-y-4">
+          <h2 className="font-display text-sm font-bold text-[#172033]">
             Add Custom Clarification Question
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs text-slate-500 mb-1">Category</label>
+              <label htmlFor="custom-q-category" className="br-label">
+                Category
+              </label>
               <select
+                id="custom-q-category"
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value as QuestionCategory)}
-                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm"
+                className="br-input"
               >
                 {QUESTION_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
+                  <option key={cat} value={cat} className="bg-white text-[#172033]">
                     {cat}
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block text-xs text-slate-500 mb-1">Priority</label>
+              <label htmlFor="custom-q-priority" className="br-label">
+                Priority
+              </label>
               <select
+                id="custom-q-priority"
                 value={newPriority}
                 onChange={(e) => setNewPriority(e.target.value as Priority)}
-                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm"
+                className="br-input"
               >
-                <option value="Critical">Critical</option>
-                <option value="High">High</option>
-                <option value="Medium">Medium</option>
-                <option value="Low">Low</option>
+                <option value="Critical" className="bg-white text-[#172033]">
+                  Critical
+                </option>
+                <option value="High" className="bg-white text-[#172033]">
+                  High
+                </option>
+                <option value="Medium" className="bg-white text-[#172033]">
+                  Medium
+                </option>
+                <option value="Low" className="bg-white text-[#172033]">
+                  Low
+                </option>
               </select>
             </div>
           </div>
           <div>
-            <label className="block text-xs text-slate-500 mb-1">Question</label>
+            <label htmlFor="custom-q-text" className="br-label">
+              Question
+            </label>
             <input
+              id="custom-q-text"
               type="text"
               value={newQuestionText}
               onChange={(e) => setNewQuestionText(e.target.value)}
               placeholder="e.g., Does the client already have an existing domain and hosting provider?"
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm"
+              className="br-input"
             />
           </div>
           <div className="flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer"
+              className="br-btn-secondary py-1.5 px-3 text-xs"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={addCustomQuestion}
-              className="rounded-lg bg-[#0F2942] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#163A5C] cursor-pointer"
+              className="br-btn-primary py-1.5 px-4 text-xs"
             >
               Add Question
             </button>
@@ -201,14 +216,14 @@ export function ClientQuestionsView({
 
       {/* Filter Toolbar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-1 overflow-x-auto pb-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           <button
             type="button"
             onClick={() => setSelectedCategory('All')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3 py-1.5 text-xs font-semibold rounded-md whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
               selectedCategory === 'All'
-                ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
-                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800'
+                ? 'bg-[#2447A8] text-white'
+                : 'bg-white border border-[#E4E7EC] text-[#475467] hover:text-[#172033]'
             }`}
           >
             All Categories
@@ -221,10 +236,10 @@ export function ClientQuestionsView({
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   selectedCategory === cat
-                    ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800'
+                    ? 'bg-[#2447A8] text-white'
+                    : 'bg-white border border-[#E4E7EC] text-[#475467] hover:text-[#172033]'
                 }`}
               >
                 {cat} ({count})
@@ -233,16 +248,16 @@ export function ClientQuestionsView({
           })}
         </div>
 
-        <div className="flex items-center gap-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 p-1 shrink-0 self-start">
+        <div className="flex items-center gap-1 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] p-1 shrink-0 self-start">
           {(['all', 'open', 'answered'] as const).map((st) => (
             <button
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1 text-xs font-medium rounded-md capitalize whitespace-nowrap cursor-pointer ${
+              className={`px-3 py-1 text-xs font-semibold rounded-md capitalize whitespace-nowrap cursor-pointer transition-colors ${
                 statusFilter === st
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400'
+                  ? 'bg-white text-[#172033] shadow-xs border border-[#E4E7EC]'
+                  : 'text-[#475467] hover:text-[#172033]'
               }`}
             >
               {st}
@@ -253,7 +268,7 @@ export function ClientQuestionsView({
 
       {/* Question Cards */}
       {sortedAndFiltered.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-sm text-slate-500">
+        <div className="br-card p-8 text-center text-sm text-[#667085]">
           No client questions match the selected category or status filter.
         </div>
       ) : (
@@ -261,36 +276,33 @@ export function ClientQuestionsView({
           {sortedAndFiltered.map((q) => {
             const isEditing = editingId === q.id;
             return (
-              <div
-                key={q.id}
-                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3"
-              >
+              <div key={q.id} className="br-card p-5 space-y-3">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-start gap-3 flex-1 min-w-0">
                     <button
                       type="button"
                       onClick={() => updateOne(q.id, { answered: !q.answered })}
                       aria-label={q.answered ? 'Mark as unanswered' : 'Mark as answered'}
-                      className="mt-0.5 text-slate-400 hover:text-[#0F2942] shrink-0 cursor-pointer"
+                      className="mt-0.5 text-[#667085] hover:text-[#2447A8] shrink-0 cursor-pointer"
                     >
                       {q.answered ? (
-                        <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                        <CheckCircle2 className="h-5 w-5 text-[#067647]" />
                       ) : (
                         <Circle className="h-5 w-5" />
                       )}
                     </button>
 
                     <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#667085]">
                         <span>{q.category}</span>
                         <span aria-hidden="true">·</span>
                         <span
                           className={`font-semibold ${
                             q.priority === 'Critical'
-                              ? 'text-red-700'
+                              ? 'text-[#B42318]'
                               : q.priority === 'High'
-                              ? 'text-amber-700'
-                              : 'text-[#0F2942]'
+                              ? 'text-[#B54708]'
+                              : 'text-[#2447A8]'
                           }`}
                         >
                           {q.priority} Priority
@@ -307,9 +319,10 @@ export function ClientQuestionsView({
                         <div className="mt-2 flex items-center gap-2">
                           <input
                             type="text"
+                            aria-label="Edit question text"
                             value={editDraft}
                             onChange={(e) => setEditDraft(e.target.value)}
-                            className="flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm"
+                            className="br-input py-1.5"
                           />
                           <button
                             type="button"
@@ -319,19 +332,15 @@ export function ClientQuestionsView({
                               }
                               setEditingId(null);
                             }}
-                            className="rounded-md bg-[#0F2942] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#163A5C] cursor-pointer"
+                            className="br-btn-primary py-1.5 px-3 text-xs"
                           >
                             Done
                           </button>
                         </div>
                       ) : (
-                        <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
-                          {q.question}
-                        </p>
+                        <p className="mt-1 text-sm font-semibold text-[#172033]">{q.question}</p>
                       )}
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                        Why it matters: {q.reason}
-                      </p>
+                      <p className="mt-1 text-xs text-[#475467]">Why it matters: {q.reason}</p>
                     </div>
                   </div>
 
@@ -343,7 +352,8 @@ export function ClientQuestionsView({
                         setEditDraft(q.question);
                       }}
                       title="Edit question"
-                      className="p-1.5 rounded-md text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                      aria-label={`Edit question: ${q.question}`}
+                      className="p-1.5 rounded-md text-[#667085] hover:text-[#172033] hover:bg-[#F7F8FA] cursor-pointer"
                     >
                       <Edit3 className="h-4 w-4" />
                     </button>
@@ -351,7 +361,8 @@ export function ClientQuestionsView({
                       type="button"
                       onClick={() => deleteQuestion(q.id)}
                       title="Remove question"
-                      className="p-1.5 rounded-md text-slate-400 hover:text-red-600 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                      aria-label={`Remove question: ${q.question}`}
+                      className="p-1.5 rounded-md text-[#667085] hover:text-[#B42318] hover:bg-[#FEF3F2] cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -359,7 +370,11 @@ export function ClientQuestionsView({
                 </div>
 
                 <div className="pl-8">
+                  <label htmlFor={`answer-${q.id}`} className="sr-only">
+                    Client response for {q.question}
+                  </label>
                   <textarea
+                    id={`answer-${q.id}`}
                     rows={2}
                     value={q.answer}
                     onChange={(e) =>
@@ -369,7 +384,7 @@ export function ClientQuestionsView({
                       })
                     }
                     placeholder="Enter client response here..."
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0F2942]"
+                    className="br-input"
                   />
                 </div>
               </div>

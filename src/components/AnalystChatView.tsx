@@ -42,12 +42,10 @@ export function AnalystChatView({
 
   if (!project || !project.analysis) {
     return (
-      <div className="mx-auto max-w-3xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center space-y-4">
-        <Bot className="h-9 w-9 text-[#0F2942] mx-auto" />
-        <h1 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-          AI Business Analyst
-        </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
+      <div className="mx-auto max-w-3xl br-card p-8 text-center space-y-4">
+        <Bot className="h-9 w-9 text-[#2447A8] mx-auto" />
+        <h1 className="font-display text-xl font-bold text-[#172033]">AI Business Analyst</h1>
+        <p className="text-sm text-[#475467]">
           {analyzedProjects.length > 0
             ? 'Select an analyzed project below to start asking questions grounded in its specification.'
             : 'Analyze a project first so the AI Business Analyst can inspect its requirements, gaps, risks, and architecture.'}
@@ -55,15 +53,16 @@ export function AnalystChatView({
         {analyzedProjects.length > 0 ? (
           <div className="max-w-sm mx-auto">
             <select
+              aria-label="Choose analyzed project"
               onChange={(e) => e.target.value && onSelectProject(e.target.value)}
               defaultValue=""
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm"
+              className="br-input"
             >
-              <option value="" disabled>
+              <option value="" disabled className="bg-white text-[#667085]">
                 Choose an analyzed project...
               </option>
               {analyzedProjects.map((p) => (
-                <option key={p.id} value={p.id}>
+                <option key={p.id} value={p.id} className="bg-white text-[#172033]">
                   {p.analysis?.projectTitle || p.input.title}
                 </option>
               ))}
@@ -73,7 +72,7 @@ export function AnalystChatView({
           <button
             type="button"
             onClick={onNewAnalysis}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#0F2942] px-4 py-2 text-sm font-semibold text-white hover:bg-[#163A5C] cursor-pointer"
+            className="br-btn-primary"
           >
             <Sparkles className="h-4 w-4" />
             <span>Analyze a Project</span>
@@ -133,14 +132,14 @@ export function AnalystChatView({
   return (
     <div className="mx-auto max-w-5xl space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E4E7EC]">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#172033]">
             AI Business Analyst
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#475467]">
             Context-aware Q&amp;A grounded in{' '}
-            <strong className="text-slate-900 dark:text-white">{analysis.projectTitle}</strong> (
+            <strong className="text-[#172033]">{analysis.projectTitle}</strong> (
             {project.input.language})
           </p>
         </div>
@@ -152,7 +151,7 @@ export function AnalystChatView({
               onUpdateChatHistory(project.id, []);
               onNotify('info', 'Cleared conversation for this project');
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+            className="br-btn-secondary py-1.5 px-3 text-xs shrink-0"
           >
             <Trash2 className="h-3.5 w-3.5" />
             <span>Clear Chat</span>
@@ -168,7 +167,7 @@ export function AnalystChatView({
             type="button"
             disabled={isSending}
             onClick={() => submitQuestion(prompt)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-[#0F2942] hover:text-[#0F2942] transition-colors cursor-pointer"
+            className="rounded-lg border border-[#D0D5DD] bg-white px-3 py-1.5 text-xs font-medium text-[#172033] hover:border-[#2447A8] hover:text-[#2447A8] hover:bg-[#EEF3FF] transition-colors cursor-pointer"
           >
             {prompt}
           </button>
@@ -176,15 +175,15 @@ export function AnalystChatView({
       </div>
 
       {/* Chat Conversation */}
-      <div className="rounded-xl border border-slate-200 bg-white flex flex-col min-h-[440px] max-h-[62vh]">
+      <div className="br-card flex flex-col min-h-[440px] max-h-[62vh] overflow-hidden">
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {messages.length === 0 ? (
             <div className="py-10 text-center max-w-md mx-auto space-y-2">
-              <Bot className="h-8 w-8 text-[#0F2942] mx-auto" />
-              <p className="text-sm font-semibold text-slate-900">
+              <Bot className="h-8 w-8 text-[#2447A8] mx-auto" />
+              <p className="text-sm font-semibold text-[#172033]">
                 Ask anything about this project’s scope, gaps, or architecture
               </p>
-              <p className="text-xs leading-relaxed text-slate-500">
+              <p className="text-xs leading-relaxed text-[#475467]">
                 Responses reference confirmed requirements, missing information, risks, milestones,
                 and open client questions from {analysis.projectTitle}.
               </p>
@@ -196,7 +195,7 @@ export function AnalystChatView({
                 className={`flex items-start gap-3 ${m.role === 'user' ? 'justify-end' : ''}`}
               >
                 {m.role === 'assistant' && (
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[#0F2942]">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EEF3FF] text-[#2447A8]">
                     <Bot className="h-4 w-4" />
                   </div>
                 )}
@@ -204,15 +203,15 @@ export function AnalystChatView({
                 <div
                   className={`max-w-[82%] rounded-xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
                     m.role === 'user'
-                      ? 'bg-[#0F2942] text-white'
-                      : 'border border-slate-200 bg-slate-50 text-slate-800'
+                      ? 'bg-[#2447A8] text-white'
+                      : 'border border-[#E4E7EC] bg-[#F7F8FA] text-[#172033]'
                   }`}
                 >
                   {m.content}
                 </div>
 
                 {m.role === 'user' && (
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-slate-700">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#E4E7EC] text-[#172033]">
                     <User className="h-4 w-4" />
                   </div>
                 )}
@@ -221,15 +220,15 @@ export function AnalystChatView({
           )}
 
           {isSending && (
-            <div className="flex items-center gap-3 text-xs text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin text-[#0F2942]" />
+            <div className="flex items-center gap-3 text-xs text-[#475467]">
+              <Loader2 className="h-4 w-4 animate-spin text-[#2447A8]" />
               <span>AI Business Analyst is reviewing project specification...</span>
             </div>
           )}
         </div>
 
         {errorMsg && (
-          <div className="mx-5 mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 flex items-center gap-2 text-xs text-red-700">
+          <div className="mx-5 mb-3 rounded-lg border border-[#FECDCA] bg-[#FEF3F2] px-3 py-2 flex items-center gap-2 text-xs text-[#B42318]">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             <span>{errorMsg}</span>
           </div>
@@ -237,20 +236,21 @@ export function AnalystChatView({
 
         <form
           onSubmit={handleSubmit}
-          className="border-t border-slate-200 p-3 flex items-center gap-2"
+          className="border-t border-[#E4E7EC] p-3 flex items-center gap-2 bg-white"
         >
           <input
             type="text"
+            aria-label="Ask AI Business Analyst"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask a question about missing requirements, architecture, risks, or timeline..."
             disabled={isSending}
-            className="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0F2942]"
+            className="br-input flex-1"
           />
           <button
             type="submit"
             disabled={isSending || !input.trim()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2942] px-4 py-2 text-sm font-medium text-white hover:bg-[#163A5C] disabled:opacity-50 cursor-pointer shrink-0"
+            className="br-btn-primary shrink-0"
           >
             {isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             <span>Ask</span>

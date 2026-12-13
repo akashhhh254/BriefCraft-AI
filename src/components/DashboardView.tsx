@@ -79,7 +79,6 @@ export function DashboardView({
         )
       : null;
 
-    // Aggregate requirement priority & risk distribution strictly from stored projects
     const priorities = { Critical: 0, High: 0, Medium: 0, Low: 0 };
     const risks = { Critical: 0, High: 0, Medium: 0, Low: 0 };
     for (const p of analyzedList) {
@@ -132,22 +131,22 @@ export function DashboardView({
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       {/* Welcome Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E4E7EC]">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#172033]">
             Welcome back, {settings.displayName || 'Workspace User'}
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#475467]">
             {settings.organization} · {settings.roleTitle} ·{' '}
-            <span className="font-mono tabular-nums">{stats.total}</span> stored{' '}
-            {stats.total === 1 ? 'project' : 'projects'}
+            <span className="font-mono tabular-nums font-medium text-[#172033]">{stats.total}</span>{' '}
+            stored {stats.total === 1 ? 'project' : 'projects'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={onOpenDocAnalyzer}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="br-btn-secondary"
           >
             <FileUp className="h-4 w-4" />
             <span>Upload Brief</span>
@@ -155,7 +154,7 @@ export function DashboardView({
           <button
             type="button"
             onClick={onNewAnalysis}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#0F2942] px-4 py-2 text-sm font-semibold text-white hover:bg-[#163A5C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="br-btn-primary"
           >
             <Plus className="h-4 w-4" />
             <span>New Analysis</span>
@@ -165,56 +164,50 @@ export function DashboardView({
 
       {/* Real Storage KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Projects</p>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
+        <div className="br-card p-4 sm:p-5">
+          <p className="text-xs font-semibold text-[#667085]">Total Projects</p>
+          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#172033]">
             {stats.total}
           </p>
-          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-[#475467]">
             {stats.draft} drafts · {stats.finalized} finalized
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Completed Analyses
-          </p>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
+        <div className="br-card p-4 sm:p-5">
+          <p className="text-xs font-semibold text-[#667085]">Completed Analyses</p>
+          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#172033]">
             {stats.completed}
           </p>
-          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-[#475467]">
             {stats.avgReadiness !== null
               ? `Avg readiness ${stats.avgReadiness}%`
               : 'No analyzed projects yet'}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Saved Documents</p>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#0F2942]">
+        <div className="br-card p-4 sm:p-5">
+          <p className="text-xs font-semibold text-[#667085]">Saved Documents</p>
+          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#2447A8]">
             {stats.savedDocs}
           </p>
-          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-[#475467]">
             <button
               type="button"
               onClick={onOpenExportHistory}
-              className="hover:underline cursor-pointer"
+              className="font-medium text-[#2447A8] hover:underline cursor-pointer"
             >
               View export history
             </button>
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Needs Clarification
-          </p>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-amber-700 dark:text-amber-400">
+        <div className="br-card p-4 sm:p-5">
+          <p className="text-xs font-semibold text-[#667085]">Needs Clarification</p>
+          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#B54708]">
             {stats.needsClarification}
           </p>
-          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-            Projects awaiting client replies
-          </p>
+          <p className="mt-1 text-xs text-[#475467]">Projects awaiting client replies</p>
         </div>
       </div>
 
@@ -222,36 +215,36 @@ export function DashboardView({
       {projects.length > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* Project Status Distribution */}
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-            <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
+          <div className="br-card p-5">
+            <h2 className="font-display text-sm font-bold text-[#172033]">
               Project Status Distribution
             </h2>
-            <div className="mt-4 h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
+            <div className="mt-4 h-2.5 w-full rounded-full bg-[#F7F8FA] overflow-hidden flex border border-[#E4E7EC]">
               {stats.finalized > 0 && (
                 <div
                   style={{ width: `${(stats.finalized / stats.total) * 100}%` }}
-                  className="bg-emerald-600"
+                  className="bg-[#067647]"
                   title={`Finalized: ${stats.finalized}`}
                 />
               )}
               {stats.analyzed > 0 && (
                 <div
                   style={{ width: `${(stats.analyzed / stats.total) * 100}%` }}
-                  className="bg-[#0F2942]"
+                  className="bg-[#2447A8]"
                   title={`Analyzed: ${stats.analyzed}`}
                 />
               )}
               {stats.needsClarification > 0 && (
                 <div
                   style={{ width: `${(stats.needsClarification / stats.total) * 100}%` }}
-                  className="bg-amber-500"
+                  className="bg-[#B54708]"
                   title={`Needs Clarification: ${stats.needsClarification}`}
                 />
               )}
               {stats.draft > 0 && (
                 <div
                   style={{ width: `${(stats.draft / stats.total) * 100}%` }}
-                  className="bg-slate-400"
+                  className="bg-[#667085]"
                   title={`Draft: ${stats.draft}`}
                 />
               )}
@@ -260,40 +253,40 @@ export function DashboardView({
               <button
                 type="button"
                 onClick={() => setStatusFilter('Finalized')}
-                className="flex items-center justify-between rounded-md px-2 py-1 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                className="flex items-center justify-between rounded-md px-2 py-1.5 hover:bg-[#F7F8FA] cursor-pointer"
               >
-                <span className="text-slate-600 dark:text-slate-300">Finalized</span>
-                <span className="font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
+                <span className="text-[#475467]">Finalized</span>
+                <span className="font-mono tabular-nums font-semibold text-[#067647]">
                   {stats.finalized}
                 </span>
               </button>
               <button
                 type="button"
                 onClick={() => setStatusFilter('Analyzed')}
-                className="flex items-center justify-between rounded-md px-2 py-1 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                className="flex items-center justify-between rounded-md px-2 py-1.5 hover:bg-[#F7F8FA] cursor-pointer"
               >
-                <span className="text-slate-600 dark:text-slate-300">Analyzed</span>
-                <span className="font-mono tabular-nums font-semibold text-[#0F2942]">
+                <span className="text-[#475467]">Analyzed</span>
+                <span className="font-mono tabular-nums font-semibold text-[#2447A8]">
                   {stats.analyzed}
                 </span>
               </button>
               <button
                 type="button"
                 onClick={() => setStatusFilter('Needs Clarification')}
-                className="flex items-center justify-between rounded-md px-2 py-1 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                className="flex items-center justify-between rounded-md px-2 py-1.5 hover:bg-[#F7F8FA] cursor-pointer"
               >
-                <span className="text-slate-600 dark:text-slate-300">Clarifying</span>
-                <span className="font-mono tabular-nums font-semibold text-amber-700 dark:text-amber-400">
+                <span className="text-[#475467]">Clarifying</span>
+                <span className="font-mono tabular-nums font-semibold text-[#B54708]">
                   {stats.needsClarification}
                 </span>
               </button>
               <button
                 type="button"
                 onClick={() => setStatusFilter('Draft')}
-                className="flex items-center justify-between rounded-md px-2 py-1 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                className="flex items-center justify-between rounded-md px-2 py-1.5 hover:bg-[#F7F8FA] cursor-pointer"
               >
-                <span className="text-slate-600 dark:text-slate-300">Draft</span>
-                <span className="font-mono tabular-nums font-semibold text-slate-600 dark:text-slate-400">
+                <span className="text-[#475467]">Draft</span>
+                <span className="font-mono tabular-nums font-semibold text-[#475467]">
                   {stats.draft}
                 </span>
               </button>
@@ -301,12 +294,12 @@ export function DashboardView({
           </div>
 
           {/* Priority Distribution */}
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-            <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
+          <div className="br-card p-5">
+            <h2 className="font-display text-sm font-bold text-[#172033]">
               Functional Requirement Priorities
             </h2>
             {totalPriorities === 0 ? (
-              <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mt-4 text-xs text-[#667085]">
                 Analyze a project to view requirement priority breakdown.
               </p>
             ) : (
@@ -317,21 +310,21 @@ export function DashboardView({
                   return (
                     <div key={lvl} className="space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-slate-600 dark:text-slate-300">{lvl}</span>
-                        <span className="font-mono tabular-nums text-slate-800 dark:text-slate-200">
+                        <span className="text-[#475467] font-medium">{lvl}</span>
+                        <span className="font-mono tabular-nums font-semibold text-[#172033]">
                           {count} ({pct}%)
                         </span>
                       </div>
-                      <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div className="h-1.5 w-full rounded-full bg-[#F7F8FA] overflow-hidden">
                         <div
                           className={`h-full rounded-full ${
                             lvl === 'Critical'
-                              ? 'bg-red-600'
+                              ? 'bg-[#B42318]'
                               : lvl === 'High'
-                              ? 'bg-amber-500'
+                              ? 'bg-[#B54708]'
                               : lvl === 'Medium'
-                              ? 'bg-[#0F2942]'
-                              : 'bg-slate-400'
+                              ? 'bg-[#2447A8]'
+                              : 'bg-[#667085]'
                           }`}
                           style={{ width: `${pct}%` }}
                         />
@@ -344,12 +337,12 @@ export function DashboardView({
           </div>
 
           {/* Risk Distribution */}
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-            <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
+          <div className="br-card p-5">
+            <h2 className="font-display text-sm font-bold text-[#172033]">
               Identified Risk Severity
             </h2>
             {totalRisks === 0 ? (
-              <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mt-4 text-xs text-[#667085]">
                 Risk severity metrics appear once a project is analyzed.
               </p>
             ) : (
@@ -360,21 +353,21 @@ export function DashboardView({
                   return (
                     <div key={lvl} className="space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-slate-600 dark:text-slate-300">{lvl} Impact</span>
-                        <span className="font-mono tabular-nums text-slate-800 dark:text-slate-200">
+                        <span className="text-[#475467] font-medium">{lvl} Impact</span>
+                        <span className="font-mono tabular-nums font-semibold text-[#172033]">
                           {count} ({pct}%)
                         </span>
                       </div>
-                      <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div className="h-1.5 w-full rounded-full bg-[#F7F8FA] overflow-hidden">
                         <div
                           className={`h-full rounded-full ${
                             lvl === 'Critical'
-                              ? 'bg-red-600'
+                              ? 'bg-[#B42318]'
                               : lvl === 'High'
-                              ? 'bg-amber-500'
+                              ? 'bg-[#B54708]'
                               : lvl === 'Medium'
-                              ? 'bg-blue-600'
-                              : 'bg-slate-400'
+                              ? 'bg-[#2447A8]'
+                              : 'bg-[#667085]'
                           }`}
                           style={{ width: `${pct}%` }}
                         />
@@ -390,42 +383,43 @@ export function DashboardView({
 
       {/* Main Split: Recent Projects & Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-8 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
+        <section className="lg:col-span-8 br-card overflow-hidden">
+          <div className="p-5 border-b border-[#E4E7EC] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 className="font-display text-base font-bold text-[#172033]">
               Recent Projects
             </h2>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
               <div className="relative flex-1 sm:flex-initial">
-                <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="h-4 w-4 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
+                  aria-label="Search recent projects"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search projects..."
-                  className="w-full sm:w-48 rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0F2942]"
+                  className="w-full sm:w-52 rounded-lg border border-[#D0D5DD] bg-white pl-9 pr-3 py-1.5 text-sm text-[#172033] placeholder:text-[#667085] focus:border-[#2447A8] focus:outline-none focus:ring-2 focus:ring-[#2447A8]/15"
                 />
               </div>
               <button
                 type="button"
                 onClick={onOpenProjects}
-                className="text-xs font-medium text-[#0F2942] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                className="text-xs font-semibold text-[#2447A8] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
                 View all
               </button>
             </div>
           </div>
 
-          <div className="px-5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1 overflow-x-auto">
+          <div className="px-5 py-2.5 border-b border-[#E4E7EC] bg-[#F7F8FA] flex items-center gap-1.5 overflow-x-auto">
             {STATUS_FILTERS.map((st) => (
               <button
                 key={st}
                 type="button"
                 onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   statusFilter === st
-                    ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    ? 'bg-[#2447A8] text-white'
+                    : 'text-[#475467] hover:bg-white hover:text-[#172033]'
                 }`}
               >
                 {st}
@@ -435,13 +429,13 @@ export function DashboardView({
 
           {filteredProjects.length === 0 ? (
             <div className="p-10 text-center">
-              <FolderOpen className="h-10 w-10 text-slate-300 dark:text-slate-700 mx-auto" />
-              <p className="mt-3 text-sm font-semibold text-slate-900 dark:text-white">
+              <FolderOpen className="h-10 w-10 text-[#667085] mx-auto" />
+              <p className="mt-3 text-sm font-semibold text-[#172033]">
                 {projects.length === 0
                   ? 'Your workspace is ready for your first brief'
                   : 'No projects match your current search or filter'}
               </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+              <p className="mt-1 text-xs text-[#475467] max-w-md mx-auto">
                 {projects.length === 0
                   ? 'Paste a rough client message, upload a PDF or DOCX document, or try a sample prompt to generate structured requirements.'
                   : 'Try clearing the search query or switching to All status.'}
@@ -451,7 +445,7 @@ export function DashboardView({
                   <button
                     type="button"
                     onClick={onNewAnalysis}
-                    className="inline-flex items-center gap-2 rounded-lg bg-[#0F2942] px-4 py-2 text-sm font-medium text-white hover:bg-[#163A5C] transition-colors cursor-pointer"
+                    className="br-btn-primary"
                   >
                     <Plus className="h-4 w-4" />
                     <span>Start First Analysis</span>
@@ -459,7 +453,7 @@ export function DashboardView({
                   <button
                     type="button"
                     onClick={onOpenDocAnalyzer}
-                    className="inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    className="br-btn-secondary"
                   >
                     <FileUp className="h-4 w-4" />
                     <span>Upload PDF / DOCX</span>
@@ -468,7 +462,7 @@ export function DashboardView({
               )}
             </div>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-[#E4E7EC]">
               {filteredProjects.map((project) => {
                 const title =
                   project.analysis?.projectTitle || project.input.title || 'Untitled Project';
@@ -476,17 +470,17 @@ export function DashboardView({
                 return (
                   <div
                     key={project.id}
-                    className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                    className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F7F8FA] transition-colors"
                   >
                     <div className="min-w-0">
                       <button
                         type="button"
                         onClick={() => onOpenProject(project, 'analysis')}
-                        className="text-left font-medium text-sm text-slate-900 hover:text-[#0F2942] truncate block max-w-full cursor-pointer"
+                        className="text-left font-semibold text-sm text-[#172033] hover:text-[#2447A8] truncate block max-w-full cursor-pointer"
                       >
                         {title}
                       </button>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#667085]">
                         <span>{project.input.category || 'General'}</span>
                         <span aria-hidden="true">·</span>
                         <span>{project.input.language}</span>
@@ -494,10 +488,10 @@ export function DashboardView({
                         <span
                           className={
                             project.status === 'Finalized'
-                              ? 'text-emerald-700 dark:text-emerald-400 font-medium'
+                              ? 'text-[#067647] font-semibold'
                               : project.status === 'Needs Clarification'
-                              ? 'text-amber-700 dark:text-amber-400 font-medium'
-                              : 'text-slate-600 dark:text-slate-300 font-medium'
+                              ? 'text-[#B54708] font-semibold'
+                              : 'text-[#475467] font-semibold'
                           }
                         >
                           {project.status}
@@ -505,7 +499,9 @@ export function DashboardView({
                         {typeof readiness === 'number' && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="font-mono tabular-nums">Readiness {readiness}%</span>
+                            <span className="font-mono tabular-nums text-[#172033]">
+                              Readiness {readiness}%
+                            </span>
                           </>
                         )}
                       </div>
@@ -515,7 +511,7 @@ export function DashboardView({
                       <button
                         type="button"
                         onClick={() => onOpenProject(project, 'analysis')}
-                        className="px-2.5 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+                        className="px-2.5 py-1.5 text-xs font-semibold rounded-md border border-[#D0D5DD] bg-white text-[#172033] hover:bg-[#F7F8FA] cursor-pointer whitespace-nowrap"
                       >
                         Open
                       </button>
@@ -525,7 +521,8 @@ export function DashboardView({
                             type="button"
                             onClick={() => onOpenProject(project, 'analyst-chat')}
                             title="Ask AI Business Analyst"
-                            className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                            aria-label={`Ask AI Business Analyst about ${title}`}
+                            className="p-1.5 rounded-md border border-[#D0D5DD] bg-white text-[#475467] hover:bg-[#F7F8FA] hover:text-[#172033] cursor-pointer"
                           >
                             <Bot className="h-3.5 w-3.5" />
                           </button>
@@ -533,7 +530,8 @@ export function DashboardView({
                             type="button"
                             onClick={() => onOpenProject(project, 'risk-analysis')}
                             title="Project Risk & Dependencies"
-                            className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                            aria-label={`View risks for ${title}`}
+                            className="p-1.5 rounded-md border border-[#D0D5DD] bg-white text-[#475467] hover:bg-[#F7F8FA] hover:text-[#172033] cursor-pointer"
                           >
                             <ShieldAlert className="h-3.5 w-3.5" />
                           </button>
@@ -541,7 +539,8 @@ export function DashboardView({
                             type="button"
                             onClick={() => onOpenProject(project, 'report')}
                             title="Open Document Studio"
-                            className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                            aria-label={`Open document studio for ${title}`}
+                            className="p-1.5 rounded-md border border-[#D0D5DD] bg-white text-[#475467] hover:bg-[#F7F8FA] hover:text-[#172033] cursor-pointer"
                           >
                             <FileText className="h-3.5 w-3.5" />
                           </button>
@@ -551,7 +550,8 @@ export function DashboardView({
                         type="button"
                         onClick={() => onDuplicateProject(project)}
                         title="Duplicate project"
-                        className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        aria-label={`Duplicate ${title}`}
+                        className="p-1.5 rounded-md border border-[#D0D5DD] bg-white text-[#475467] hover:bg-[#F7F8FA] hover:text-[#172033] cursor-pointer"
                       >
                         <Copy className="h-3.5 w-3.5" />
                       </button>
@@ -559,7 +559,8 @@ export function DashboardView({
                         type="button"
                         onClick={() => onDeleteProject(project)}
                         title="Delete project"
-                        className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-red-600 hover:border-red-200 dark:hover:border-red-900 cursor-pointer"
+                        aria-label={`Delete ${title}`}
+                        className="p-1.5 rounded-md border border-[#D0D5DD] bg-white text-[#667085] hover:text-[#B42318] hover:border-[#FECDCA] cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -573,54 +574,54 @@ export function DashboardView({
 
         {/* Quick Actions & Recent Activity */}
         <aside className="lg:col-span-4 space-y-6">
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-            <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
+          <div className="br-card p-5">
+            <h2 className="font-display text-sm font-bold text-[#172033]">
               Quick Actions
             </h2>
             <div className="mt-3.5 space-y-2">
               <button
                 type="button"
                 onClick={onNewAnalysis}
-                className="flex w-full items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="flex w-full items-center justify-between rounded-lg border border-[#E4E7EC] bg-white px-3.5 py-2.5 text-sm font-medium text-[#172033] hover:bg-[#F7F8FA] hover:border-[#D0D5DD] transition-colors cursor-pointer"
               >
                 <span>Analyze Project Request</span>
-                <ArrowRight className="h-4 w-4 text-slate-400" />
+                <ArrowRight className="h-4 w-4 text-[#667085]" />
               </button>
               <button
                 type="button"
                 onClick={onOpenDocAnalyzer}
-                className="flex w-full items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="flex w-full items-center justify-between rounded-lg border border-[#E4E7EC] bg-white px-3.5 py-2.5 text-sm font-medium text-[#172033] hover:bg-[#F7F8FA] hover:border-[#D0D5DD] transition-colors cursor-pointer"
               >
                 <span>Upload PDF / DOCX Brief</span>
-                <ArrowRight className="h-4 w-4 text-slate-400" />
+                <ArrowRight className="h-4 w-4 text-[#667085]" />
               </button>
               <button
                 type="button"
                 onClick={onOpenExportHistory}
-                className="flex w-full items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="flex w-full items-center justify-between rounded-lg border border-[#E4E7EC] bg-white px-3.5 py-2.5 text-sm font-medium text-[#172033] hover:bg-[#F7F8FA] hover:border-[#D0D5DD] transition-colors cursor-pointer"
               >
                 <span>View Export History</span>
-                <ArrowRight className="h-4 w-4 text-slate-400" />
+                <ArrowRight className="h-4 w-4 text-[#667085]" />
               </button>
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-            <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
+          <div className="br-card p-5">
+            <h2 className="font-display text-sm font-bold text-[#172033]">
               Recent Activity
             </h2>
             {activities.length === 0 ? (
-              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mt-3 text-xs text-[#667085]">
                 Analyses, question updates, and document exports will be logged here automatically.
               </p>
             ) : (
-              <div className="mt-3.5 divide-y divide-slate-100 dark:divide-slate-800">
+              <div className="mt-3.5 divide-y divide-[#E4E7EC]">
                 {activities.slice(0, 7).map((act) => (
                   <div key={act.id} className="py-2.5 first:pt-0 last:pb-0">
-                    <p className="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">
+                    <p className="text-xs font-semibold text-[#172033] truncate">
                       {act.action}
                     </p>
-                    <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                    <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-[#667085]">
                       <span className="truncate">{act.projectTitle}</span>
                       <span className="font-mono tabular-nums shrink-0">
                         {new Date(act.timestamp).toLocaleTimeString([], {
