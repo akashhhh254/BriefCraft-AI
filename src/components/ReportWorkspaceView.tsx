@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -7,6 +7,7 @@ import {
   Download,
   Edit3,
   Eye,
+  EyeOff,
   FileCode2,
   FileSpreadsheet,
   Link2,
@@ -22,12 +23,19 @@ import {
 import type {
   AnalysisData,
   DocumentCustomizations,
+  ExportLogEntry,
   Priority,
   ProjectRecord,
+  ReportTemplate,
   ReportType,
   UserSettings,
 } from '../types/briefready';
-import { getOrderedSectionsForReport, SECTION_LABELS } from '../types/briefready';
+import {
+  CLIENT_REPORT_SECTIONS,
+  DEVELOPER_REPORT_SECTIONS,
+  getOrderedSectionsForReport,
+  SECTION_LABELS,
+} from '../types/briefready';
 import {
   downloadDocxReport,
   downloadMarkdownReport,
@@ -37,6 +45,7 @@ import {
 interface ReportWorkspaceViewProps {
   project: ProjectRecord;
   settings: UserSettings;
+  forcedReportType?: ReportType;
   hasUnsavedChanges: boolean;
   onUpdateProjectDraft: (
     analysis: AnalysisData,
@@ -46,20 +55,25 @@ interface ReportWorkspaceViewProps {
   onSaveProject: () => void;
   onRestoreOriginal: () => void;
   onToggleShare: () => Promise<string | null>;
+  onRecordExport: (entry: Omit<ExportLogEntry, 'id' | 'timestamp'>) => void;
   onNotify: (type: 'success' | 'error' | 'info', message: string) => void;
 }
 
 export function ReportWorkspaceView({
   project,
   settings,
+  forcedReportType,
   hasUnsavedChanges,
   onUpdateProjectDraft,
   onSaveProject,
   onRestoreOriginal,
   onToggleShare,
+  onRecordExport,
   onNotify,
 }: ReportWorkspaceViewProps) {
-  const [reportType, setReportType] = useState<ReportType>(settings.defaultReportType);
+  const [reportType, setReportType] = useState<ReportType>(
+    forcedReportType || settings.defaultReportType
+  );
   const [mode, setMode] = useState<'preview' | 'edit'>('preview');
   const [zoom, setZoom] = useState<number>(95);
   const [currentPageIdx, setCurrentPageIdx] = useState<number>(0);
@@ -69,13 +83,35 @@ export function ReportWorkspaceView({
   const [exportingType, setExportingType] = useState<'pdf' | 'docx' | null>(null);
   const [selectedEditSection, setSelectedEditSection] = useState<string>('executiveSummary');
 
+  useEffect(() => {
+    if (forcedReportType) {
+      setReportType(forcedReportType);
+      setCurrentPageIdx(0);
+    }
+  }, [forcedReportType]);
+
   const analysis = project.analysis;
   const customizations = project.documentCustomizations;
+  const activeTemplate: ReportTemplate =
+    customizations.template || settings.defaultTemplate || 'minimal';
 
   const orderedSections = useMemo(
     () => getOrderedSectionsForReport(reportType, customizations),
     [reportType, customizations]
   );
+
+  const allModeSections = useMemo(() => {
+    const allowed = new Set(
+      reportType === 'client' ? CLIENT_REPORT_SECTIONS : DEVELOPER_REPORT_SECTIONS
+    );
+    const base = customizations.sectionOrder?.length
+      ? customizations.sectionOrder.filter((k) => allowed.has(k))
+      : [];
+    for (const k of allowed) {
+      if (!base.includes(k)) base.push(k);
+    }
+    return base;
+  }, [reportType, customizations.sectionOrder]);
 
   // Build logical preview pages: Cover, TOC, then grouped section pages (2-3 sections per page or 1 large table section)
   const previewPages = useMemo(() => {
@@ -144,6 +180,16 @@ export function ReportWorkspaceView({
     updateCustomizations({ sectionOrder: order });
   };
 
+  const toggleSectionVisibility = (key: string) => {
+    const hidden = new Set(customizations.hiddenSections || []);
+    if (hidden.has(key)) {
+      hidden.delete(key);
+    } else {
+      hidden.add(key);
+    }
+    updateCustomizations({ hiddenSections: Array.from(hidden) });
+  };
+
   const handleExportPdf = async () => {
     setExportingType('pdf');
     try {
@@ -151,9 +197,16 @@ export function ReportWorkspaceView({
         input: project.input,
         analysis,
         reportType,
-        customizations,
+        customizations: { ...customizations, template: activeTemplate },
         includeCoverPage,
         includeToc,
+      });
+      onRecordExport({
+        projectId: project.id,
+        projectTitle: docTitle,
+        format: 'PDF',
+        reportType,
+        template: activeTemplate,
       });
       onNotify('success', `Downloaded ${reportType === 'client' ? 'Client-Ready' : 'Developer'} A4 PDF`);
     } catch (err) {
@@ -170,9 +223,16 @@ export function ReportWorkspaceView({
         input: project.input,
         analysis,
         reportType,
-        customizations,
+        customizations: { ...customizations, template: activeTemplate },
         includeCoverPage,
         includeToc,
+      });
+      onRecordExport({
+        projectId: project.id,
+        projectTitle: docTitle,
+        format: 'DOCX',
+        reportType,
+        template: activeTemplate,
       });
       onNotify('success', `Downloaded ${reportType === 'client' ? 'Client-Ready' : 'Developer'} DOCX`);
     } catch (err) {
@@ -552,6 +612,38 @@ export function ReportWorkspaceView({
                   </td>
                   <td className="border border-slate-200 px-2.5 py-1.5 align-top">
                     {d.relationships}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        );
+
+      case 'apiRequirements':
+        return !analysis.apiRequirements?.length ? (
+          <p className="text-[10pt] text-slate-500">No API endpoints defined.</p>
+        ) : (
+          <table className="w-full border-collapse text-[9pt]">
+            <thead>
+              <tr className="bg-slate-100">
+                <th className="border border-slate-300 px-2 py-1.5 text-left">Method</th>
+                <th className="border border-slate-300 px-2.5 py-1.5 text-left">Endpoint</th>
+                <th className="border border-slate-300 px-2.5 py-1.5 text-left">Purpose</th>
+                <th className="border border-slate-300 px-2.5 py-1.5 text-left">Auth</th>
+              </tr>
+            </thead>
+            <tbody>
+              {analysis.apiRequirements.map((api) => (
+                <tr key={api.id}>
+                  <td className="border border-slate-200 px-2 py-1.5 font-mono font-bold align-top">
+                    {api.method}
+                  </td>
+                  <td className="border border-slate-200 px-2.5 py-1.5 font-mono align-top">
+                    {api.endpoint}
+                  </td>
+                  <td className="border border-slate-200 px-2.5 py-1.5 align-top">{api.purpose}</td>
+                  <td className="border border-slate-200 px-2.5 py-1.5 align-top">
+                    {api.authRequired}
                   </td>
                 </tr>
               ))}
@@ -1330,6 +1422,19 @@ export function ReportWorkspaceView({
                 <span>Edit Document</span>
               </button>
             </div>
+            {/* Report Template Selector */}
+            <select
+              aria-label="Report Template"
+              value={activeTemplate}
+              onChange={(e) =>
+                updateCustomizations({ template: e.target.value as ReportTemplate })
+              }
+              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200"
+            >
+              <option value="minimal">Template: Minimal Professional</option>
+              <option value="corporate">Template: Corporate Business</option>
+              <option value="developer">Template: Developer Technical</option>
+            </select>
           </div>
 
           {/* Export & Save Buttons */}
@@ -1358,14 +1463,22 @@ export function ReportWorkspaceView({
 
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
                 downloadMarkdownReport({
                   input: project.input,
                   analysis,
                   reportType,
                   customizations,
-                })
-              }
+                });
+                onRecordExport({
+                  projectId: project.id,
+                  projectTitle: docTitle,
+                  format: 'Markdown',
+                  reportType,
+                  template: activeTemplate,
+                });
+                onNotify('success', 'Downloaded Markdown report');
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
             >
               <FileCode2 className="h-3.5 w-3.5" />
@@ -1374,7 +1487,16 @@ export function ReportWorkspaceView({
 
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() => {
+                onRecordExport({
+                  projectId: project.id,
+                  projectTitle: docTitle,
+                  format: 'Print',
+                  reportType,
+                  template: activeTemplate,
+                });
+                window.print();
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5" />
@@ -1559,42 +1681,53 @@ export function ReportWorkspaceView({
 
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-1">
               <p className="px-2 pb-1 text-xs font-semibold text-slate-500">
-                Sections ({reportType === 'client' ? 'Client Report' : 'Developer Report'})
+                Sections &amp; Visibility ({reportType === 'client' ? 'Client Report' : 'Developer Report'})
               </p>
-              {orderedSections.map((key) => (
-                <div
-                  key={key}
-                  className={`flex items-center justify-between gap-1 rounded-lg px-2 py-1.5 text-xs ${
-                    selectedEditSection === key
-                      ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-semibold'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEditSection(key)}
-                    className="flex-1 text-left truncate cursor-pointer"
+              {allModeSections.map((key) => {
+                const isHidden = customizations.hiddenSections?.includes(key);
+                return (
+                  <div
+                    key={key}
+                    className={`flex items-center justify-between gap-1 rounded-lg px-2 py-1.5 text-xs ${
+                      selectedEditSection === key
+                        ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold'
+                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    } ${isHidden ? 'opacity-50' : ''}`}
                   >
-                    {customizations.sectionHeadingOverrides?.[key] || SECTION_LABELS[key] || key}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveSection(key, -1)}
-                    title="Move up"
-                    className="p-0.5 text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-pointer"
-                  >
-                    <ArrowUp className="h-3 w-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveSection(key, 1)}
-                    title="Move down"
-                    className="p-0.5 text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-pointer"
-                  >
-                    <ArrowDown className="h-3 w-3" />
-                  </button>
-                </div>
-              ))}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEditSection(key)}
+                      className="flex-1 text-left truncate cursor-pointer"
+                    >
+                      {customizations.sectionHeadingOverrides?.[key] || SECTION_LABELS[key] || key}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleSectionVisibility(key)}
+                      title={isHidden ? 'Show section in export' : 'Hide section from export'}
+                      className="p-0.5 text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                    >
+                      {isHidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveSection(key, -1)}
+                      title="Move up"
+                      className="p-0.5 text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                    >
+                      <ArrowUp className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveSection(key, 1)}
+                      title="Move down"
+                      className="p-0.5 text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                    >
+                      <ArrowDown className="h-3 w-3" />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -1640,12 +1773,28 @@ export function ReportWorkspaceView({
                     {/* Cover Page */}
                     {page.kind === 'cover' && (
                       <div className="min-h-[920px] flex flex-col justify-between py-6">
-                        <div className="font-display text-lg font-bold text-blue-900">
-                          BriefReady
+                        <div
+                          className={`font-display text-lg font-bold ${
+                            activeTemplate === 'corporate'
+                              ? 'text-blue-900'
+                              : activeTemplate === 'developer'
+                              ? 'text-slate-900 font-mono'
+                              : 'text-indigo-700'
+                          }`}
+                        >
+                          BriefCraft AI
                         </div>
 
                         <div>
-                          <p className="text-[10pt] font-bold tracking-wider uppercase text-blue-700 mb-3">
+                          <p
+                            className={`text-[10pt] font-bold tracking-wider uppercase mb-3 ${
+                              activeTemplate === 'corporate'
+                                ? 'text-blue-800'
+                                : activeTemplate === 'developer'
+                                ? 'text-blue-600 font-mono'
+                                : 'text-indigo-600'
+                            }`}
+                          >
                             {reportLabel}
                           </p>
                           <h1 className="font-display text-4xl font-bold text-slate-950 leading-tight">
@@ -1720,7 +1869,7 @@ export function ReportWorkspaceView({
                         </div>
 
                         <div className="border-t border-slate-200 pt-3 flex justify-between text-[9pt] text-slate-500">
-                          <span>Generated with BriefReady</span>
+                          <span>Generated with BriefCraft AI</span>
                           <span>
                             {versionLabel} · {dateStr}
                           </span>
@@ -1731,7 +1880,15 @@ export function ReportWorkspaceView({
                     {/* Table of Contents */}
                     {page.kind === 'toc' && (
                       <div>
-                        <h2 className="font-display text-xl font-bold text-slate-950 pb-2 border-b-2 border-blue-900 mb-5">
+                        <h2
+                          className={`font-display text-xl font-bold text-slate-950 pb-2 border-b-2 mb-5 ${
+                            activeTemplate === 'corporate'
+                              ? 'border-blue-900'
+                              : activeTemplate === 'developer'
+                              ? 'border-slate-900'
+                              : 'border-indigo-700'
+                          }`}
+                        >
                           Table of Contents
                         </h2>
                         <ul className="divide-y divide-dotted divide-slate-300 text-sm">
@@ -1752,7 +1909,15 @@ export function ReportWorkspaceView({
                           const note = customizations.customNotes?.[key]?.trim();
                           return (
                             <section key={key} className="space-y-3">
-                              <h2 className="font-display text-base font-bold text-slate-950 pb-1.5 border-b border-slate-300">
+                              <h2
+                                className={`font-display text-base font-bold text-slate-950 pb-1.5 border-b ${
+                                  activeTemplate === 'corporate'
+                                    ? 'border-blue-900'
+                                    : activeTemplate === 'developer'
+                                    ? 'border-slate-800 font-mono'
+                                    : 'border-slate-300'
+                                }`}
+                              >
                                 {getHeading(key, globalIdx)}
                               </h2>
                               {renderPreviewSectionBody(key)}
@@ -1771,7 +1936,7 @@ export function ReportWorkspaceView({
                   {/* Running Footer */}
                   {page.kind !== 'cover' && (
                     <div className="flex items-center justify-between text-[8.5pt] text-slate-500 pt-4 mt-8 border-t border-slate-200">
-                      <span>BriefReady Documentation Platform</span>
+                      <span>BriefCraft AI Documentation Studio</span>
                       <span className="font-mono tabular-nums">
                         Page {displayPageNum} of {previewPages.length}
                       </span>

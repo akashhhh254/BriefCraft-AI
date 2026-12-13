@@ -4,7 +4,12 @@ import path from 'path';
 import multer from 'multer';
 import mammoth from 'mammoth';
 import { extractText as extractPdfText } from 'unpdf';
-import { analyzeProjectWithAI, reanalyzeWithAnswersAI, regenerateSectionAI } from './server/ai.ts';
+import {
+  analyzeProjectWithAI,
+  analystChatAI,
+  reanalyzeWithAnswersAI,
+  regenerateSectionAI,
+} from './server/ai.ts';
 import {
   deleteProjectById,
   getProjectById,
@@ -160,6 +165,27 @@ app.post('/api/regenerate-section', async (req, res) => {
   } catch (err) {
     const status = (err as { statusCode?: number }).statusCode || 500;
     const message = err instanceof Error ? err.message : 'Section regeneration failed';
+    res.status(status).json({ error: message });
+  }
+});
+
+app.post('/api/chat', async (req, res) => {
+  try {
+    const { input, analysis, history, question } = req.body;
+    if (!input || !analysis || typeof question !== 'string' || !question.trim()) {
+      res.status(400).json({ error: 'Project context and a non-empty question are required.' });
+      return;
+    }
+    const reply = await analystChatAI({
+      input,
+      analysis,
+      history: Array.isArray(history) ? history : [],
+      question: question.trim(),
+    });
+    res.json({ reply });
+  } catch (err) {
+    const status = (err as { statusCode?: number }).statusCode || 500;
+    const message = err instanceof Error ? err.message : 'AI Business Analyst chat failed';
     res.status(status).json({ error: message });
   }
 });

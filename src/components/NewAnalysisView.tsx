@@ -1,15 +1,20 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
   Eraser,
+  FileCheck2,
   FileUp,
+  Layers,
   Loader2,
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
 import type { LanguageOption, ProjectInput } from '../types/briefready';
-import { SAMPLE_PROJECT_INPUTS } from '../services/storageService';
+import {
+  PROJECT_TEMPLATE_PRESETS,
+  SAMPLE_PROJECT_INPUTS,
+} from '../services/storageService';
 import { extractUploadedDocument } from '../services/apiService';
 
 interface NewAnalysisViewProps {
@@ -18,6 +23,7 @@ interface NewAnalysisViewProps {
   aiConfigured: boolean | null;
   isAnalyzing: boolean;
   analysisError: string | null;
+  standaloneUploadMode?: boolean;
   onSubmitAnalysis: (input: ProjectInput) => void;
   onSaveDraft: (input: ProjectInput) => void;
   onNotify: (type: 'success' | 'error' | 'info', message: string) => void;
@@ -41,6 +47,7 @@ export function NewAnalysisView({
   aiConfigured,
   isAnalyzing,
   analysisError,
+  standaloneUploadMode = false,
   onSubmitAnalysis,
   onSaveDraft,
   onNotify,
@@ -49,6 +56,9 @@ export function NewAnalysisView({
   const [category, setCategory] = useState(initialInput?.category || 'Web Application');
   const [language, setLanguage] = useState<LanguageOption>(
     initialInput?.language || defaultLanguage
+  );
+  const [templatePreset, setTemplatePreset] = useState(
+    initialInput?.templatePreset || 'standard'
   );
   const [industry, setIndustry] = useState(initialInput?.industry || '');
   const [targetAudience, setTargetAudience] = useState(initialInput?.targetAudience || '');
@@ -60,6 +70,8 @@ export function NewAnalysisView({
   const [description, setDescription] = useState(initialInput?.description || '');
   const [validationError, setValidationError] = useState<string | null>(null);
   const [extractingFile, setExtractingFile] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -67,6 +79,7 @@ export function NewAnalysisView({
     title: title.trim() || 'Untitled Project',
     category,
     language,
+    templatePreset,
     industry: industry.trim() || undefined,
     targetAudience: targetAudience.trim() || undefined,
     budget: budget.trim() || undefined,
@@ -79,7 +92,7 @@ export function NewAnalysisView({
     setValidationError(null);
     if (description.trim().length < 10) {
       setValidationError(
-        'Please enter at least 10 characters describing the project idea or client request.'
+        'Please enter at least 10 characters describing the project idea, or upload a document.'
       );
       return;
     }
@@ -103,6 +116,7 @@ export function NewAnalysisView({
     setBudget('');
     setTimeline('');
     setAdditionalContext('');
+    setUploadedFileName(null);
     setValidationError(null);
   };
 
@@ -110,28 +124,28 @@ export function NewAnalysisView({
     setTitle(sample.title);
     setCategory(sample.category);
     setLanguage(sample.language);
+    setTemplatePreset(sample.templatePreset || 'standard');
     setIndustry(sample.industry || '');
     setTargetAudience(sample.targetAudience || '');
     setBudget(sample.budget || '');
     setTimeline(sample.timeline || '');
     setAdditionalContext(sample.additionalContext || '');
     setDescription(sample.description);
+    setUploadedFileName(null);
     setValidationError(null);
     onNotify('info', `Loaded sample input: ${sample.title}`);
   };
 
-  const handleFileUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-
+  const processUploadedFile = async (file: File) => {
     setExtractingFile(true);
     try {
       const result = await extractUploadedDocument(file);
       if (!title.trim()) {
         setTitle(file.name.replace(/\.[^.]+$/, ''));
       }
+      setUploadedFileName(result.fileName);
       setDescription((prev) => (prev.trim() ? `${prev.trim()}\n\n${result.text}` : result.text));
+      setValidationError(null);
       onNotify(
         'success',
         `Extracted ${result.charCount.toLocaleString()} characters from ${result.fileName}`
@@ -143,15 +157,46 @@ export function NewAnalysisView({
     }
   };
 
+  const handleFileUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await processUploadedFile(file);
+  };
+
+  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = async (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      await processUploadedFile(file);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            New Project Analysis
+            {standaloneUploadMode ? 'Document Analyzer' : 'New Project Analysis'}
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Paste an unstructured client request, meeting notes, or upload a PDF/DOCX document.
+            {standaloneUploadMode
+              ? 'Drag and drop a PDF, DOCX, TXT, or Markdown specification to extract text and run AI requirement analysis.'
+              : 'Paste an unstructured client request, select a scoping template, or upload a PDF/DOCX document.'}
           </p>
         </div>
 
@@ -174,7 +219,7 @@ export function NewAnalysisView({
             ) : (
               <FileUp className="h-4 w-4" />
             )}
-            <span>{extractingFile ? 'Extracting...' : 'Upload PDF / DOCX'}</span>
+            <span>{extractingFile ? 'Extracting...' : 'Browse File'}</span>
           </button>
         </div>
       </div>
@@ -196,32 +241,130 @@ export function NewAnalysisView({
         </div>
       )}
 
-      {/* Sample Inputs Bar */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-            Load a sample request to test live AI analysis:
-          </span>
-          <div className="flex flex-wrap items-center gap-2">
-            {SAMPLE_PROJECT_INPUTS.map((sample) => (
-              <button
-                key={sample.label}
-                type="button"
-                disabled={isAnalyzing}
-                onClick={() => applySample(sample.input)}
-                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:border-blue-500 hover:text-blue-700 dark:hover:text-blue-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {sample.label} ({sample.badge})
-              </button>
-            ))}
+      {/* Drag & Drop Document Upload Zone */}
+      <div
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        onClick={() => !extractingFile && !isAnalyzing && fileInputRef.current?.click()}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            fileInputRef.current?.click();
+          }
+        }}
+        className={`rounded-xl border-2 border-dashed p-5 transition-colors cursor-pointer ${
+          isDragging
+            ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/40'
+            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-indigo-400 dark:hover:border-indigo-700'
+        }`}
+      >
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 text-center sm:text-left">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
+              {extractingFile ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : uploadedFileName ? (
+                <FileCheck2 className="h-5 w-5" />
+              ) : (
+                <FileUp className="h-5 w-5" />
+              )}
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                {uploadedFileName
+                  ? `Extracted: ${uploadedFileName}`
+                  : 'Drag & drop a project document here, or click to upload'}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Supports PDF, DOCX, TXT, and Markdown briefs (max 10 MB). Extracted text populates
+                the editor below for review before AI analysis.
+              </p>
+            </div>
           </div>
+          <span className="text-xs font-medium text-indigo-600 dark:text-indigo-400 whitespace-nowrap shrink-0">
+            .PDF · .DOCX · .TXT · .MD
+          </span>
         </div>
       </div>
+
+      {/* Project Template Selector */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <Layers className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+            <span>Project Template Preset</span>
+          </span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            Tailors category and scoping focus
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          {PROJECT_TEMPLATE_PRESETS.map((preset) => {
+            const active = templatePreset === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                disabled={isAnalyzing}
+                onClick={() => {
+                  setTemplatePreset(preset.id);
+                  setCategory(preset.category);
+                }}
+                className={`rounded-lg border p-3 text-left transition-colors cursor-pointer ${
+                  active
+                    ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/50'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950 hover:border-slate-300 dark:hover:border-slate-700'
+                }`}
+              >
+                <p
+                  className={`text-xs font-semibold ${
+                    active
+                      ? 'text-indigo-700 dark:text-indigo-300'
+                      : 'text-slate-900 dark:text-white'
+                  }`}
+                >
+                  {preset.label}
+                </p>
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                  {preset.hint}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Sample Inputs Bar */}
+      {!standaloneUploadMode && (
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+              Sample requests (English, Hindi &amp; Hinglish):
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {SAMPLE_PROJECT_INPUTS.map((sample) => (
+                <button
+                  key={sample.label}
+                  type="button"
+                  disabled={isAnalyzing}
+                  onClick={() => applySample(sample.input)}
+                  className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:border-indigo-500 hover:text-indigo-700 dark:hover:text-indigo-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {sample.label} ({sample.badge})
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Main Input Form */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-6">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="sm:col-span-1">
+          <div>
             <label
               htmlFor="project-title"
               className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
@@ -234,7 +377,7 @@ export function NewAnalysisView({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., ClinicFlow Portal"
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600"
             />
           </div>
 
@@ -249,7 +392,7 @@ export function NewAnalysisView({
               id="project-category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
             >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -264,16 +407,17 @@ export function NewAnalysisView({
               htmlFor="analysis-language"
               className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
             >
-              Preferred Analysis Language
+              Analysis &amp; Report Language
             </label>
             <select
               id="analysis-language"
               value={language}
               onChange={(e) => setLanguage(e.target.value as LanguageOption)}
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
             >
               <option value="English">English</option>
               <option value="Hindi">Hindi (हिंदी)</option>
+              <option value="Hinglish">Hinglish (Hindi + English)</option>
               <option value="Bilingual">Bilingual (English + हिंदी)</option>
             </select>
           </div>
@@ -286,20 +430,20 @@ export function NewAnalysisView({
               htmlFor="project-description"
               className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
             >
-              Project Description / Client Request <span className="text-red-600">*</span>
+              Project Description / Extracted Document Text <span className="text-red-600">*</span>
             </label>
             <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
               <span className="font-mono tabular-nums">
                 {description.length.toLocaleString()} chars
               </span>
-              {description.length > 0 && (
+              {(description.length > 0 || title.length > 0) && (
                 <button
                   type="button"
                   onClick={handleClear}
                   className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
                 >
                   <Eraser className="h-3.5 w-3.5" />
-                  <span>Clear</span>
+                  <span>Clear Input</span>
                 </button>
               )}
             </div>
@@ -307,25 +451,25 @@ export function NewAnalysisView({
 
           <textarea
             id="project-description"
-            rows={9}
+            rows={10}
             value={description}
             onChange={(e) => {
               setDescription(e.target.value);
               if (validationError) setValidationError(null);
             }}
-            placeholder="Paste an email, chat transcript, rough project idea, or Hindi/English requirement note here. BriefReady works with both vague one-paragraph ideas and long detailed specs..."
-            className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-3 text-sm leading-relaxed text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            placeholder="Paste an email, WhatsApp/Slack thread, meeting transcript, or Hindi/Hinglish/English brief here..."
+            className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-3 text-sm leading-relaxed text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600"
           />
           <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-            Supports English, Hindi (देवनागरी), or mixed Hindi-English input. Optional fields below
-            never need to be guessed.
+            Supports English, Hindi (देवनागरी), and Hinglish input. Unknown details remain flagged
+            rather than assumed.
           </p>
         </div>
 
         {/* Optional Metadata */}
         <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
           <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-3">
-            Optional Context (Leave blank if unknown—AI will flag missing details automatically)
+            Optional Context (Leave blank if unknown—AI will flag gaps automatically)
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
@@ -456,7 +600,7 @@ export function NewAnalysisView({
             type="button"
             disabled={isAnalyzing}
             onClick={handleAnalyzeClick}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {isAnalyzing ? (
               <>
@@ -466,7 +610,7 @@ export function NewAnalysisView({
             ) : (
               <>
                 <Sparkles className="h-4 w-4" />
-                <span>Analyze Project with AI</span>
+                <span>Analyze Project</span>
                 <ArrowRight className="h-4 w-4" />
               </>
             )}
@@ -477,12 +621,12 @@ export function NewAnalysisView({
       {/* Skeleton Progress Panel while Analyzing */}
       {isAnalyzing && (
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
-          <div className="flex items-center justify-between text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="font-medium text-slate-900 dark:text-white">
               Running structured requirement extraction...
             </span>
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              Separating confirmed facts, gaps, ambiguities &amp; questions
+              Auditing 20 sections, contradictions, API endpoints &amp; readiness score
             </span>
           </div>
           <div className="space-y-2.5 animate-pulse">

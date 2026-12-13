@@ -1,7 +1,8 @@
-export type LanguageOption = 'English' | 'Hindi' | 'Bilingual';
+export type LanguageOption = 'English' | 'Hindi' | 'Hinglish' | 'Bilingual';
 export type Priority = 'Critical' | 'High' | 'Medium' | 'Low';
 export type ProjectStatus = 'Draft' | 'Analyzed' | 'Needs Clarification' | 'Finalized';
 export type ReportType = 'client' | 'developer';
+export type ReportTemplate = 'minimal' | 'corporate' | 'developer';
 
 export type QuestionCategory =
   | 'Business Requirements'
@@ -19,6 +20,7 @@ export interface ConfirmedRequirement {
   description: string;
   priority: Priority;
   evidence: string;
+  status?: 'Confirmed' | 'In Review' | 'Deferred';
 }
 
 export interface MissingRequirement {
@@ -42,6 +44,15 @@ export interface ContradictionItem {
   statementB: string;
   conflictExplanation: string;
   resolutionNeeded: string;
+  suggestedQuestion?: string;
+}
+
+export interface ScopeCreepItem {
+  id: string;
+  request: string;
+  reasonOutsideScope: string;
+  impact: Priority;
+  decision: 'In Scope' | 'Out of Scope' | 'Needs Approval';
 }
 
 export interface AssumptionItem {
@@ -58,6 +69,7 @@ export interface FunctionalRequirement {
   description: string;
   priority: Priority;
   dependencies: string[];
+  status?: 'Planned' | 'Ready' | 'Needs Clarification';
 }
 
 export interface NonFunctionalRequirement {
@@ -106,6 +118,15 @@ export interface DatabaseEntity {
   relationships: string;
 }
 
+export interface ApiRequirement {
+  id: string;
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  endpoint: string;
+  purpose: string;
+  authRequired: string;
+  payloadSummary: string;
+}
+
 export interface SecurityRequirement {
   id: string;
   area: string;
@@ -145,6 +166,7 @@ export interface DevelopmentMilestone {
   deliverables: string[];
   dependencies: string;
   durationEstimate: string;
+  status?: 'Planned' | 'In Progress' | 'Completed';
 }
 
 export interface ReadinessCriterion {
@@ -176,14 +198,16 @@ export interface AnalysisData {
   missingRequirements: MissingRequirement[];
   ambiguousRequirements: AmbiguousRequirement[];
   contradictions: ContradictionItem[];
+  scopeCreepItems: ScopeCreepItem[];
   assumptions: AssumptionItem[];
   functionalRequirements: FunctionalRequirement[];
   nonFunctionalRequirements: NonFunctionalRequirement[];
-  userRoles: UserRoleItem[];
   technicalRecommendations: TechnicalRecommendation[];
+  userRoles: UserRoleItem[];
   coreModules: CoreModule[];
   userWorkflow: WorkflowStep[];
   databaseRequirements: DatabaseEntity[];
+  apiRequirements: ApiRequirement[];
   securityRequirements: SecurityRequirement[];
   risks: RiskItem[];
   clientQuestions: ClientQuestion[];
@@ -200,6 +224,7 @@ export interface ProjectInput {
   description: string;
   category: string;
   language: LanguageOption;
+  templatePreset?: string;
   industry?: string;
   targetAudience?: string;
   budget?: string;
@@ -209,8 +234,10 @@ export interface ProjectInput {
 
 export interface DocumentCustomizations {
   sectionOrder: string[];
+  hiddenSections: string[];
   sectionHeadingOverrides: Record<string, string>;
   customNotes: Record<string, string>;
+  template: ReportTemplate;
   reportTitleOverride?: string;
   clientName?: string;
   authorName?: string;
@@ -225,6 +252,13 @@ export interface ProjectVersion {
   analysis: AnalysisData;
 }
 
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: string;
+}
+
 export interface ProjectRecord {
   id: string;
   input: ProjectInput;
@@ -233,10 +267,21 @@ export interface ProjectRecord {
   originalGeneratedAnalysis: AnalysisData | null;
   documentCustomizations: DocumentCustomizations;
   versions: ProjectVersion[];
+  chatHistory?: ChatMessage[];
   shareToken?: string;
   shareEnabled?: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ExportLogEntry {
+  id: string;
+  projectId: string;
+  projectTitle: string;
+  format: 'PDF' | 'DOCX' | 'Markdown' | 'Print';
+  reportType: ReportType;
+  template: ReportTemplate;
+  timestamp: string;
 }
 
 export interface UserSettings {
@@ -246,6 +291,7 @@ export interface UserSettings {
   preferredLanguage: LanguageOption;
   theme: 'light' | 'dark';
   defaultReportType: ReportType;
+  defaultTemplate: ReportTemplate;
   includeCoverPage: boolean;
   includeToc: boolean;
   compactTables: boolean;
@@ -265,15 +311,14 @@ export const DEFAULT_SECTION_ORDER: string[] = [
   'confirmedRequirements',
   'missingRequirements',
   'ambiguousRequirements',
-  'contradictions',
   'assumptions',
   'functionalRequirements',
   'nonFunctionalRequirements',
-  'userRoles',
   'technicalRecommendations',
+  'userRoles',
   'coreModules',
-  'userWorkflow',
   'databaseRequirements',
+  'apiRequirements',
   'securityRequirements',
   'risks',
   'clientQuestions',
@@ -284,27 +329,26 @@ export const DEFAULT_SECTION_ORDER: string[] = [
 ];
 
 export const SECTION_LABELS: Record<string, string> = {
-  executiveSummary: 'A. Executive Summary',
-  projectOverview: 'B. Project Overview',
-  confirmedRequirements: 'C. Confirmed Requirements',
-  missingRequirements: 'D. Missing Information',
-  ambiguousRequirements: 'E. Ambiguous Requirements',
-  contradictions: 'Contradiction Detector',
-  assumptions: 'F. Assumptions',
-  functionalRequirements: 'G. Functional Requirements',
-  nonFunctionalRequirements: 'H. Non-Functional Requirements',
-  userRoles: 'I. User Roles & Permissions',
-  technicalRecommendations: 'J. Technical Recommendations',
-  coreModules: 'K. Core Modules',
-  userWorkflow: 'L. User Workflow',
-  databaseRequirements: 'M. Database Requirements',
-  securityRequirements: 'N. Security Requirements',
-  risks: 'O. Risks & Challenges',
-  clientQuestions: 'P. Client Clarification Questions',
-  projectScope: 'Q. Project Scope',
-  acceptanceCriteria: 'R. Acceptance Criteria',
-  developmentMilestones: 'S. Development Milestones',
-  finalProjectBrief: 'T. Final Project Brief',
+  executiveSummary: '01. Executive Summary',
+  projectOverview: '02. Project Overview',
+  confirmedRequirements: '03. Confirmed Requirements',
+  missingRequirements: '04. Missing Requirements',
+  ambiguousRequirements: '05. Ambiguous Requirements',
+  assumptions: '06. Assumptions',
+  functionalRequirements: '07. Functional Requirements',
+  nonFunctionalRequirements: '08. Non-Functional Requirements',
+  technicalRecommendations: '09. Technical Recommendations',
+  userRoles: '10. User Roles',
+  coreModules: '11. Modules',
+  databaseRequirements: '12. Database Requirements',
+  apiRequirements: '13. API Requirements',
+  securityRequirements: '14. Security Requirements',
+  risks: '15. Risks',
+  clientQuestions: '16. Client Questions',
+  projectScope: '17. Project Scope',
+  acceptanceCriteria: '18. Acceptance Criteria',
+  developmentMilestones: '19. Development Milestones',
+  finalProjectBrief: '20. Final Brief',
 };
 
 export const QUESTION_CATEGORIES: QuestionCategory[] = [
@@ -324,7 +368,6 @@ export const CLIENT_REPORT_SECTIONS = [
   'confirmedRequirements',
   'missingRequirements',
   'ambiguousRequirements',
-  'contradictions',
   'assumptions',
   'projectScope',
   'clientQuestions',
@@ -339,8 +382,8 @@ export const DEVELOPER_REPORT_SECTIONS = [
   'nonFunctionalRequirements',
   'userRoles',
   'coreModules',
-  'userWorkflow',
   'databaseRequirements',
+  'apiRequirements',
   'securityRequirements',
   'acceptanceCriteria',
   'developmentMilestones',
@@ -349,19 +392,19 @@ export const DEVELOPER_REPORT_SECTIONS = [
 
 export function getOrderedSectionsForReport(
   reportType: ReportType,
-  customizations?: DocumentCustomizations
+  customizations?: Partial<DocumentCustomizations>
 ): string[] {
   const allowed = new Set(
     reportType === 'client' ? CLIENT_REPORT_SECTIONS : DEVELOPER_REPORT_SECTIONS
   );
+  const hidden = new Set(customizations?.hiddenSections ?? []);
   const baseOrder =
     customizations?.sectionOrder && customizations.sectionOrder.length > 0
       ? customizations.sectionOrder
       : DEFAULT_SECTION_ORDER;
-  const ordered = baseOrder.filter((k) => allowed.has(k));
+  const ordered = baseOrder.filter((k) => allowed.has(k) && !hidden.has(k));
   for (const reqKey of allowed) {
-    if (!ordered.includes(reqKey)) ordered.push(reqKey);
+    if (!ordered.includes(reqKey) && !hidden.has(reqKey)) ordered.push(reqKey);
   }
   return ordered;
 }
-

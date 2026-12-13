@@ -1,5 +1,6 @@
 import type {
   AnalysisData,
+  ChatMessage,
   ClientQuestion,
   DocumentCustomizations,
   ProjectInput,
@@ -116,6 +117,22 @@ export async function extractUploadedDocument(
   });
   if (!res.ok) throw new Error(await parseErrorResponse(res));
   return res.json();
+}
+
+export async function sendAnalystChat(params: {
+  input: ProjectInput;
+  analysis: AnalysisData;
+  history: ChatMessage[];
+  question: string;
+}): Promise<string> {
+  const res = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  if (!res.ok) throw new Error(await parseErrorResponse(res));
+  const data = await res.json();
+  return String(data.reply ?? '');
 }
 
 function triggerBlobDownload(blob: Blob, filename: string) {

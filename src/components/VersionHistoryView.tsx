@@ -3,26 +3,51 @@ import { GitCompare, RotateCcw } from 'lucide-react';
 import type { ProjectRecord, ProjectVersion } from '../types/briefready';
 
 interface VersionHistoryViewProps {
-  project: ProjectRecord;
+  project: ProjectRecord | null;
+  analyzedProjects: ProjectRecord[];
+  onSelectProject: (id: string) => void;
   onRestoreVersion: (version: ProjectVersion) => void;
 }
 
-export function VersionHistoryView({ project, onRestoreVersion }: VersionHistoryViewProps) {
-  const versions = project.versions;
+export function VersionHistoryView({
+  project,
+  analyzedProjects,
+  onSelectProject,
+  onRestoreVersion,
+}: VersionHistoryViewProps) {
+  const versions = project?.versions || [];
   const [baseIdx, setBaseIdx] = useState<number>(Math.max(0, versions.length - 2));
   const [targetIdx, setTargetIdx] = useState<number>(Math.max(0, versions.length - 1));
 
-  if (versions.length === 0) {
+  if (!project || versions.length === 0) {
     return (
-      <div className="mx-auto max-w-4xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center">
+      <div className="mx-auto max-w-4xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center space-y-4">
         <GitCompare className="h-8 w-8 text-slate-400 mx-auto" />
-        <p className="mt-3 text-sm font-medium text-slate-900 dark:text-white">
-          No version snapshots yet
+        <p className="text-sm font-medium text-slate-900 dark:text-white">
+          {project ? 'No version snapshots yet for this project' : 'Select a project to compare versions'}
         </p>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           Versions are recorded automatically on initial analysis, client re-analysis, and manual
           saves.
         </p>
+        {!project && analyzedProjects.length > 0 && (
+          <div className="max-w-sm mx-auto">
+            <select
+              onChange={(e) => e.target.value && onSelectProject(e.target.value)}
+              defaultValue=""
+              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm"
+            >
+              <option value="" disabled>
+                Choose a project...
+              </option>
+              {analyzedProjects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.analysis?.projectTitle || p.input.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
     );
   }
@@ -30,14 +55,30 @@ export function VersionHistoryView({ project, onRestoreVersion }: VersionHistory
   const base = versions[Math.min(baseIdx, versions.length - 1)];
   const target = versions[Math.min(targetIdx, versions.length - 1)];
 
-  const baseConfirmedTitles = new Set(base.analysis.confirmedRequirements.map((r) => r.title));
+  // Requirements Diff (Added, Removed, Modified)
+  const baseConfirmedMap = new Map(base.analysis.confirmedRequirements.map((r) => [r.title, r]));
+  const targetConfirmedMap = new Map(target.analysis.confirmedRequirements.map((r) => [r.title, r]));
+
   const addedConfirmed = target.analysis.confirmedRequirements.filter(
-    (r) => !baseConfirmedTitles.has(r.title)
+    (r) => !baseConfirmedMap.has(r.title)
   );
-  const targetConfirmedTitles = new Set(target.analysis.confirmedRequirements.map((r) => r.title));
   const removedConfirmed = base.analysis.confirmedRequirements.filter(
-    (r) => !targetConfirmedTitles.has(r.title)
+    (r) => !targetConfirmedMap.has(r.title)
   );
+  const modifiedConfirmed = target.analysis.confirmedRequirements.filter((r) => {
+    const prev = baseConfirmedMap.get(r.title);
+    return prev && (prev.description !== r.description || prev.priority !== r.priority);
+  });
+
+  // Scope Diff
+  const baseInScope = new Set(base.analysis.projectScope.inScope);
+  const targetInScope = new Set(target.analysis.projectScope.inScope);
+  const addedScope = target.analysis.projectScope.inScope.filter((s) => !baseInScope.has(s));
+  const removedScope = base.analysis.projectScope.inScope.filter((s) => !targetInScope.has(s));
+
+  // Newly Identified Risks
+  const baseRisks = new Set(base.analysis.risks.map((r) => r.risk));
+  const newRisks = target.analysis.risks.filter((r) => !baseRisks.has(r.risk));
 
   const readinessDelta =
     target.analysis.readinessAssessment.score - base.analysis.readinessAssessment.score;
@@ -68,8 +109,7 @@ export function VersionHistoryView({ project, onRestoreVersion }: VersionHistory
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                 {new Date(v.createdAt).toLocaleString()} · Readiness{' '}
                 {v.analysis.readinessAssessment.score}% · Confirmed{' '}
-                {v.analysis.confirmedRequirements.length} · Missing{' '}
-                {v.analysis.missingRequirements.length}
+                {v.analysis.confirmedRequirements.length} · Risks {v.analysis.risks.length}
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -78,7 +118,7 @@ export function VersionHistoryView({ project, onRestoreVersion }: VersionHistory
                 onClick={() => setBaseIdx(i)}
                 className={`px-2.5 py-1 text-xs rounded-md border cursor-pointer ${
                   baseIdx === i
-                    ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-semibold'
+                    ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold'
                     : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                 }`}
               >
@@ -89,7 +129,7 @@ export function VersionHistoryView({ project, onRestoreVersion }: VersionHistory
                 onClick={() => setTargetIdx(i)}
                 className={`px-2.5 py-1 text-xs rounded-md border cursor-pointer ${
                   targetIdx === i
-                    ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-semibold'
+                    ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold'
                     : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                 }`}
               >
@@ -109,7 +149,7 @@ export function VersionHistoryView({ project, onRestoreVersion }: VersionHistory
       </div>
 
       {/* Comparison Panel */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-800">
           <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
             Diff: Version {base.versionNumber} → Version {target.versionNumber}
@@ -127,13 +167,14 @@ export function VersionHistoryView({ project, onRestoreVersion }: VersionHistory
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+        {/* Requirements Diff Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
           <div>
             <h3 className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mb-2">
-              Added Confirmed Requirements ({addedConfirmed.length})
+              Added Requirements ({addedConfirmed.length})
             </h3>
             {addedConfirmed.length === 0 ? (
-              <p className="text-xs text-slate-500">No new confirmed requirements added.</p>
+              <p className="text-xs text-slate-500">No new requirements added.</p>
             ) : (
               <ul className="list-disc pl-5 space-y-1 text-xs text-slate-700 dark:text-slate-300">
                 {addedConfirmed.map((r) => (
@@ -146,15 +187,74 @@ export function VersionHistoryView({ project, onRestoreVersion }: VersionHistory
           </div>
 
           <div>
+            <h3 className="text-xs font-semibold text-amber-700 dark:text-amber-400 mb-2">
+              Modified Requirements ({modifiedConfirmed.length})
+            </h3>
+            {modifiedConfirmed.length === 0 ? (
+              <p className="text-xs text-slate-500">No existing requirements modified.</p>
+            ) : (
+              <ul className="list-disc pl-5 space-y-1 text-xs text-slate-700 dark:text-slate-300">
+                {modifiedConfirmed.map((r) => (
+                  <li key={r.id}>
+                    <strong>{r.title}</strong> ({r.priority}) — {r.description}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div>
             <h3 className="text-xs font-semibold text-red-700 dark:text-red-400 mb-2">
-              Removed Confirmed Requirements ({removedConfirmed.length})
+              Removed Requirements ({removedConfirmed.length})
             </h3>
             {removedConfirmed.length === 0 ? (
-              <p className="text-xs text-slate-500">No confirmed requirements removed.</p>
+              <p className="text-xs text-slate-500">No requirements removed.</p>
             ) : (
               <ul className="list-disc pl-5 space-y-1 text-xs text-slate-700 dark:text-slate-300">
                 {removedConfirmed.map((r) => (
                   <li key={r.id}>{r.title}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+
+        {/* Scope & Risk Changes */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <div>
+            <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
+              Changed Scope ({addedScope.length + removedScope.length})
+            </h3>
+            {addedScope.length === 0 && removedScope.length === 0 ? (
+              <p className="text-xs text-slate-500">No In-Scope items changed between versions.</p>
+            ) : (
+              <ul className="space-y-1 text-xs">
+                {addedScope.map((s, i) => (
+                  <li key={`add-${i}`} className="text-emerald-700 dark:text-emerald-400">
+                    + Added: {s}
+                  </li>
+                ))}
+                {removedScope.map((s, i) => (
+                  <li key={`rem-${i}`} className="text-red-700 dark:text-red-400">
+                    − Removed: {s}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div>
+            <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
+              Newly Identified Risks ({newRisks.length})
+            </h3>
+            {newRisks.length === 0 ? (
+              <p className="text-xs text-slate-500">No new risks added in target version.</p>
+            ) : (
+              <ul className="list-disc pl-5 space-y-1 text-xs text-amber-700 dark:text-amber-400">
+                {newRisks.map((r) => (
+                  <li key={r.id}>
+                    <strong>{r.category}:</strong> {r.risk} ({r.impact})
+                  </li>
                 ))}
               </ul>
             )}

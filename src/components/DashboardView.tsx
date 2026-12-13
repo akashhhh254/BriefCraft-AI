@@ -1,26 +1,39 @@
 import { useMemo, useState } from 'react';
 import {
   ArrowRight,
+  Bot,
   Copy,
   FileText,
+  FileUp,
   FolderOpen,
   Plus,
   Search,
-  Settings,
+  ShieldAlert,
   Trash2,
 } from 'lucide-react';
-import type { ActivityEntry, ProjectRecord, ProjectStatus, UserSettings } from '../types/briefready';
+import type {
+  ActivityEntry,
+  ExportLogEntry,
+  ProjectRecord,
+  ProjectStatus,
+  UserSettings,
+} from '../types/briefready';
 
 interface DashboardViewProps {
   projects: ProjectRecord[];
   activities: ActivityEntry[];
+  exportLogs: ExportLogEntry[];
   settings: UserSettings;
   onNewAnalysis: () => void;
-  onOpenProject: (project: ProjectRecord, target?: 'analysis' | 'questions' | 'report') => void;
+  onOpenDocAnalyzer: () => void;
+  onOpenProject: (
+    project: ProjectRecord,
+    target?: 'analysis' | 'questions' | 'report' | 'analyst-chat' | 'risk-analysis'
+  ) => void;
   onDuplicateProject: (project: ProjectRecord) => void;
   onDeleteProject: (project: ProjectRecord) => void;
   onOpenProjects: () => void;
-  onOpenSettings: () => void;
+  onOpenExportHistory: () => void;
 }
 
 const STATUS_FILTERS: Array<'All' | ProjectStatus> = [
@@ -34,13 +47,15 @@ const STATUS_FILTERS: Array<'All' | ProjectStatus> = [
 export function DashboardView({
   projects,
   activities,
+  exportLogs,
   settings,
   onNewAnalysis,
+  onOpenDocAnalyzer,
   onOpenProject,
   onDuplicateProject,
   onDeleteProject,
   onOpenProjects,
-  onOpenSettings,
+  onOpenExportHistory,
 }: DashboardViewProps) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | ProjectStatus>('All');
@@ -48,12 +63,48 @@ export function DashboardView({
   const stats = useMemo(() => {
     const total = projects.length;
     const completed = projects.filter((p) => Boolean(p.analysis)).length;
-    const needsClarification = projects.filter(
-      (p) => p.status === 'Needs Clarification'
-    ).length;
+    const savedDocs = exportLogs.length;
+    const draft = projects.filter((p) => p.status === 'Draft').length;
+    const analyzed = projects.filter((p) => p.status === 'Analyzed').length;
+    const needsClarification = projects.filter((p) => p.status === 'Needs Clarification').length;
     const finalized = projects.filter((p) => p.status === 'Finalized').length;
-    return { total, completed, needsClarification, finalized };
-  }, [projects]);
+
+    const analyzedList = projects.filter((p) => p.analysis);
+    const avgReadiness = analyzedList.length
+      ? Math.round(
+          analyzedList.reduce(
+            (sum, p) => sum + (p.analysis?.readinessAssessment?.score ?? 0),
+            0
+          ) / analyzedList.length
+        )
+      : null;
+
+    // Aggregate requirement priority & risk distribution strictly from stored projects
+    const priorities = { Critical: 0, High: 0, Medium: 0, Low: 0 };
+    const risks = { Critical: 0, High: 0, Medium: 0, Low: 0 };
+    for (const p of analyzedList) {
+      if (!p.analysis) continue;
+      for (const r of p.analysis.functionalRequirements) {
+        priorities[r.priority] = (priorities[r.priority] ?? 0) + 1;
+      }
+      for (const rk of p.analysis.risks) {
+        risks[rk.impact] = (risks[rk.impact] ?? 0) + 1;
+      }
+    }
+
+    return {
+      total,
+      completed,
+      savedDocs,
+      draft,
+      analyzed,
+      needsClarification,
+      finalized,
+      avgReadiness,
+      priorities,
+      risks,
+    };
+  }, [projects, exportLogs]);
 
   const filteredProjects = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -69,65 +120,276 @@ export function DashboardView({
       .slice(0, 8);
   }, [projects, search, statusFilter]);
 
+  const totalPriorities =
+    stats.priorities.Critical +
+    stats.priorities.High +
+    stats.priorities.Medium +
+    stats.priorities.Low;
+
+  const totalRisks =
+    stats.risks.Critical + stats.risks.High + stats.risks.Medium + stats.risks.Low;
+
   return (
-    <div className="mx-auto max-w-7xl space-y-8">
+    <div className="mx-auto max-w-7xl space-y-6">
       {/* Welcome Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
             Welcome back, {settings.displayName || 'Workspace User'}
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            {settings.organization} · {projects.length} saved{' '}
-            {projects.length === 1 ? 'project' : 'projects'} in local workspace storage
+            {settings.organization} · {settings.roleTitle} ·{' '}
+            <span className="font-mono tabular-nums">{stats.total}</span> stored{' '}
+            {stats.total === 1 ? 'project' : 'projects'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onNewAnalysis}
-          className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <Plus className="h-4 w-4" />
-          <span>New Project Analysis</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onOpenDocAnalyzer}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <FileUp className="h-4 w-4" />
+            <span>Upload Brief</span>
+          </button>
+          <button
+            type="button"
+            onClick={onNewAnalysis}
+            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            <span>New Analysis</span>
+          </button>
+        </div>
       </div>
 
       {/* Real Storage KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Projects</p>
           <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
             {stats.total}
           </p>
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            {stats.draft} drafts · {stats.finalized} finalized
+          </p>
         </div>
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Completed Analyses
           </p>
           <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
             {stats.completed}
           </p>
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            {stats.avgReadiness !== null
+              ? `Avg readiness ${stats.avgReadiness}%`
+              : 'No analyzed projects yet'}
+          </p>
         </div>
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Saved Documents</p>
+          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-indigo-700 dark:text-indigo-400">
+            {stats.savedDocs}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <button
+              type="button"
+              onClick={onOpenExportHistory}
+              className="hover:underline cursor-pointer"
+            >
+              View export history
+            </button>
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Needs Clarification
           </p>
           <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-amber-700 dark:text-amber-400">
             {stats.needsClarification}
           </p>
-        </div>
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Finalized Reports
-          </p>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
-            {stats.finalized}
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            Projects awaiting client replies
           </p>
         </div>
       </div>
 
+      {/* Real Data Visualizations (only rendered when actual projects exist) */}
+      {projects.length > 0 && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {/* Project Status Distribution */}
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+            <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
+              Project Status Distribution
+            </h2>
+            <div className="mt-4 h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
+              {stats.finalized > 0 && (
+                <div
+                  style={{ width: `${(stats.finalized / stats.total) * 100}%` }}
+                  className="bg-emerald-600"
+                  title={`Finalized: ${stats.finalized}`}
+                />
+              )}
+              {stats.analyzed > 0 && (
+                <div
+                  style={{ width: `${(stats.analyzed / stats.total) * 100}%` }}
+                  className="bg-indigo-600"
+                  title={`Analyzed: ${stats.analyzed}`}
+                />
+              )}
+              {stats.needsClarification > 0 && (
+                <div
+                  style={{ width: `${(stats.needsClarification / stats.total) * 100}%` }}
+                  className="bg-amber-500"
+                  title={`Needs Clarification: ${stats.needsClarification}`}
+                />
+              )}
+              {stats.draft > 0 && (
+                <div
+                  style={{ width: `${(stats.draft / stats.total) * 100}%` }}
+                  className="bg-slate-400"
+                  title={`Draft: ${stats.draft}`}
+                />
+              )}
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setStatusFilter('Finalized')}
+                className="flex items-center justify-between rounded-md px-2 py-1 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <span className="text-slate-600 dark:text-slate-300">Finalized</span>
+                <span className="font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
+                  {stats.finalized}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('Analyzed')}
+                className="flex items-center justify-between rounded-md px-2 py-1 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <span className="text-slate-600 dark:text-slate-300">Analyzed</span>
+                <span className="font-mono tabular-nums font-semibold text-indigo-700 dark:text-indigo-400">
+                  {stats.analyzed}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('Needs Clarification')}
+                className="flex items-center justify-between rounded-md px-2 py-1 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <span className="text-slate-600 dark:text-slate-300">Clarifying</span>
+                <span className="font-mono tabular-nums font-semibold text-amber-700 dark:text-amber-400">
+                  {stats.needsClarification}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('Draft')}
+                className="flex items-center justify-between rounded-md px-2 py-1 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <span className="text-slate-600 dark:text-slate-300">Draft</span>
+                <span className="font-mono tabular-nums font-semibold text-slate-600 dark:text-slate-400">
+                  {stats.draft}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Priority Distribution */}
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+            <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
+              Functional Requirement Priorities
+            </h2>
+            {totalPriorities === 0 ? (
+              <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
+                Analyze a project to view requirement priority breakdown.
+              </p>
+            ) : (
+              <div className="mt-4 space-y-2.5 text-xs">
+                {(['Critical', 'High', 'Medium', 'Low'] as const).map((lvl) => {
+                  const count = stats.priorities[lvl];
+                  const pct = Math.round((count / totalPriorities) * 100);
+                  return (
+                    <div key={lvl} className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-600 dark:text-slate-300">{lvl}</span>
+                        <span className="font-mono tabular-nums text-slate-800 dark:text-slate-200">
+                          {count} ({pct}%)
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${
+                            lvl === 'Critical'
+                              ? 'bg-red-600'
+                              : lvl === 'High'
+                              ? 'bg-amber-500'
+                              : lvl === 'Medium'
+                              ? 'bg-indigo-600'
+                              : 'bg-slate-400'
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Risk Distribution */}
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+            <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
+              Identified Risk Severity
+            </h2>
+            {totalRisks === 0 ? (
+              <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
+                Risk severity metrics appear once a project is analyzed.
+              </p>
+            ) : (
+              <div className="mt-4 space-y-2.5 text-xs">
+                {(['Critical', 'High', 'Medium', 'Low'] as const).map((lvl) => {
+                  const count = stats.risks[lvl];
+                  const pct = Math.round((count / totalRisks) * 100);
+                  return (
+                    <div key={lvl} className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-600 dark:text-slate-300">{lvl} Impact</span>
+                        <span className="font-mono tabular-nums text-slate-800 dark:text-slate-200">
+                          {count} ({pct}%)
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${
+                            lvl === 'Critical'
+                              ? 'bg-red-600'
+                              : lvl === 'High'
+                              ? 'bg-amber-500'
+                              : lvl === 'Medium'
+                              ? 'bg-blue-600'
+                              : 'bg-slate-400'
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Main Split: Recent Projects & Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Recent Projects */}
         <section className="lg:col-span-8 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
           <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
@@ -141,20 +403,20 @@ export function DashboardView({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search projects..."
-                  className="w-full sm:w-48 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-9 pr-3 py-1.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="w-full sm:w-48 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-9 pr-3 py-1.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 />
               </div>
               <button
                 type="button"
                 onClick={onOpenProjects}
-                className="text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                className="text-xs font-medium text-indigo-700 dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
                 View all
               </button>
             </div>
           </div>
 
-          <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1 overflow-x-auto">
+          <div className="px-5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1 overflow-x-auto">
             {STATUS_FILTERS.map((st) => (
               <button
                 key={st}
@@ -173,45 +435,54 @@ export function DashboardView({
 
           {filteredProjects.length === 0 ? (
             <div className="p-10 text-center">
-              <FolderOpen className="h-9 w-9 text-slate-300 dark:text-slate-700 mx-auto" />
-              <p className="mt-3 text-sm font-medium text-slate-900 dark:text-white">
+              <FolderOpen className="h-10 w-10 text-slate-300 dark:text-slate-700 mx-auto" />
+              <p className="mt-3 text-sm font-semibold text-slate-900 dark:text-white">
                 {projects.length === 0
-                  ? 'No project analyses saved yet'
+                  ? 'Your workspace is ready for your first brief'
                   : 'No projects match your current search or filter'}
               </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
                 {projects.length === 0
-                  ? 'Start by pasting a client request or uploading an existing PDF or DOCX brief.'
+                  ? 'Paste a rough client message, upload a PDF or DOCX document, or try a sample prompt to generate structured requirements.'
                   : 'Try clearing the search query or switching to All status.'}
               </p>
               {projects.length === 0 && (
-                <button
-                  type="button"
-                  onClick={onNewAnalysis}
-                  className="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 transition-colors cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>Start First Analysis</span>
-                </button>
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={onNewAnalysis}
+                    className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 transition-colors cursor-pointer"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>Start First Analysis</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenDocAnalyzer}
+                    className="inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    <FileUp className="h-4 w-4" />
+                    <span>Upload PDF / DOCX</span>
+                  </button>
+                </div>
               )}
             </div>
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {filteredProjects.map((project) => {
-                const title = project.analysis?.projectTitle || project.input.title || 'Untitled Project';
+                const title =
+                  project.analysis?.projectTitle || project.input.title || 'Untitled Project';
                 const readiness = project.analysis?.readinessAssessment?.score;
-                const openQuestions =
-                  project.analysis?.clientQuestions.filter((q) => !q.answered).length ?? 0;
                 return (
                   <div
                     key={project.id}
-                    className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                    className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
                   >
                     <div className="min-w-0">
                       <button
                         type="button"
                         onClick={() => onOpenProject(project, 'analysis')}
-                        className="text-left font-medium text-sm text-slate-900 dark:text-white hover:text-blue-700 dark:hover:text-blue-400 truncate block max-w-full cursor-pointer"
+                        className="text-left font-medium text-sm text-slate-900 dark:text-white hover:text-indigo-700 dark:hover:text-indigo-400 truncate block max-w-full cursor-pointer"
                       >
                         {title}
                       </button>
@@ -237,12 +508,6 @@ export function DashboardView({
                             <span className="font-mono tabular-nums">Readiness {readiness}%</span>
                           </>
                         )}
-                        {openQuestions > 0 && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="tabular-nums">{openQuestions} open questions</span>
-                          </>
-                        )}
                       </div>
                     </div>
 
@@ -255,14 +520,32 @@ export function DashboardView({
                         Open
                       </button>
                       {project.analysis && (
-                        <button
-                          type="button"
-                          onClick={() => onOpenProject(project, 'report')}
-                          title="Open Report Preview & Export"
-                          className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                        >
-                          <FileText className="h-3.5 w-3.5" />
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => onOpenProject(project, 'analyst-chat')}
+                            title="Ask AI Business Analyst"
+                            className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                          >
+                            <Bot className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onOpenProject(project, 'risk-analysis')}
+                            title="Project Risk & Dependencies"
+                            className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                          >
+                            <ShieldAlert className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onOpenProject(project, 'report')}
+                            title="Open Document Studio"
+                            className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                          >
+                            <FileText className="h-3.5 w-3.5" />
+                          </button>
+                        </>
                       )}
                       <button
                         type="button"
@@ -288,55 +571,51 @@ export function DashboardView({
           )}
         </section>
 
-        {/* Quick Actions + Recent Activity */}
+        {/* Quick Actions & Recent Activity */}
         <aside className="lg:col-span-4 space-y-6">
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-            <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
+            <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
               Quick Actions
             </h2>
-            <div className="mt-4 space-y-2">
+            <div className="mt-3.5 space-y-2">
               <button
                 type="button"
                 onClick={onNewAnalysis}
                 className="flex w-full items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
-                <span>Analyze a New Request</span>
+                <span>Analyze Project Request</span>
                 <ArrowRight className="h-4 w-4 text-slate-400" />
               </button>
               <button
                 type="button"
-                onClick={onOpenProjects}
+                onClick={onOpenDocAnalyzer}
                 className="flex w-full items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
-                <span>Manage Project History</span>
+                <span>Upload PDF / DOCX Brief</span>
                 <ArrowRight className="h-4 w-4 text-slate-400" />
               </button>
               <button
                 type="button"
-                onClick={onOpenSettings}
+                onClick={onOpenExportHistory}
                 className="flex w-full items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
-                <span className="inline-flex items-center gap-2">
-                  <Settings className="h-4 w-4 text-slate-400" />
-                  <span>Document &amp; Language Settings</span>
-                </span>
+                <span>View Export History</span>
                 <ArrowRight className="h-4 w-4 text-slate-400" />
               </button>
             </div>
           </div>
 
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-            <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
+            <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
               Recent Activity
             </h2>
             {activities.length === 0 ? (
               <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-                Actions such as running analyses, answering client questions, and exporting reports
-                will appear here.
+                Analyses, question updates, and document exports will be logged here automatically.
               </p>
             ) : (
-              <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
-                {activities.slice(0, 6).map((act) => (
+              <div className="mt-3.5 divide-y divide-slate-100 dark:divide-slate-800">
+                {activities.slice(0, 7).map((act) => (
                   <div key={act.id} className="py-2.5 first:pt-0 last:pb-0">
                     <p className="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">
                       {act.action}

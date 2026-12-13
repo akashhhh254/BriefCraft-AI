@@ -3,10 +3,10 @@ import type {
   AnalysisData,
   DocumentCustomizations,
   ProjectInput,
+  ReportTemplate,
   ReportType,
 } from '../src/types/briefready.ts';
 import {
-  DEFAULT_SECTION_ORDER,
   SECTION_LABELS,
   getOrderedSectionsForReport,
 } from '../src/types/briefready.ts';
@@ -52,11 +52,43 @@ function getFontFacesCss(): string {
 
 export { getOrderedSectionsForReport };
 
+function getTemplateTheme(template: ReportTemplate) {
+  if (template === 'corporate') {
+    return {
+      accent: '#1e3a8a',
+      accentSoft: '#eff6ff',
+      tableHeaderBg: '#1e3a8a',
+      tableHeaderText: '#ffffff',
+      headingBorder: '#1e3a8a',
+      kickerColor: '#4338ca',
+    };
+  }
+  if (template === 'developer') {
+    return {
+      accent: '#0f172a',
+      accentSoft: '#f1f5f9',
+      tableHeaderBg: '#0f172a',
+      tableHeaderText: '#ffffff',
+      headingBorder: '#334155',
+      kickerColor: '#2563eb',
+    };
+  }
+  // Minimal Professional
+  return {
+    accent: '#0f172a',
+    accentSoft: '#f8fafc',
+    tableHeaderBg: '#f1f5f9',
+    tableHeaderText: '#0f172a',
+    headingBorder: '#cbd5e1',
+    kickerColor: '#2563eb',
+  };
+}
+
 export function buildReportHtml(params: {
   input: ProjectInput;
   analysis: AnalysisData;
   reportType: ReportType;
-  customizations?: DocumentCustomizations;
+  customizations?: Partial<DocumentCustomizations>;
   includeCoverPage?: boolean;
   includeToc?: boolean;
 }): string {
@@ -68,6 +100,10 @@ export function buildReportHtml(params: {
     includeCoverPage = true,
     includeToc = true,
   } = params;
+
+  const template: ReportTemplate =
+    customizations?.template || (reportType === 'developer' ? 'developer' : 'minimal');
+  const theme = getTemplateTheme(template);
 
   const orderedSections = getOrderedSectionsForReport(reportType, customizations);
   const docTitle = customizations?.reportTitleOverride?.trim() || analysis.projectTitle || input.title;
@@ -83,7 +119,7 @@ export function buildReportHtml(params: {
   const headingFor = (key: string, idx: number): string => {
     const custom = customizations?.sectionHeadingOverrides?.[key]?.trim();
     const base = custom || SECTION_LABELS[key] || key;
-    return `${String(idx + 1).padStart(2, '0')}. ${base.replace(/^[A-Z]\.\s+/, '')}`;
+    return `${String(idx + 1).padStart(2, '0')}. ${base.replace(/^\d+\.\s+/, '')}`;
   };
 
   const noteFor = (key: string): string => {
@@ -126,7 +162,7 @@ export function buildReportHtml(params: {
               : ''
           }
           ${
-            input.targetAudience || input.budget || input.timeline
+            input.targetAudience || input.budget || input.timeline || input.industry
               ? `<table>
                   <thead><tr><th>Project Parameter</th><th>Client-Provided Value</th></tr></thead>
                   <tbody>
@@ -225,35 +261,6 @@ export function buildReportHtml(params: {
           </table>
         `;
 
-      case 'contradictions':
-        if (!analysis.contradictions.length) {
-          return `<p class="muted">No conflicting requirements or contradictions detected in the submitted input.</p>`;
-        }
-        return `
-          <table>
-            <thead>
-              <tr>
-                <th style="width:24%">Statement A</th>
-                <th style="width:24%">Statement B</th>
-                <th style="width:28%">Conflict</th>
-                <th style="width:24%">Resolution Needed</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${analysis.contradictions
-                .map(
-                  (c) => `<tr>
-                    <td>${esc(c.statementA)}</td>
-                    <td>${esc(c.statementB)}</td>
-                    <td>${esc(c.conflictExplanation)}</td>
-                    <td>${esc(c.resolutionNeeded)}</td>
-                  </tr>`
-                )
-                .join('')}
-            </tbody>
-          </table>
-        `;
-
       case 'assumptions':
         if (!analysis.assumptions.length) {
           return `<p class="muted">No working assumptions recorded.</p>`;
@@ -342,33 +349,6 @@ export function buildReportHtml(params: {
           </table>
         `;
 
-      case 'userRoles':
-        if (!analysis.userRoles.length) {
-          return `<p class="muted">No user roles defined.</p>`;
-        }
-        return `
-          <table>
-            <thead>
-              <tr>
-                <th style="width:20%">Role</th>
-                <th style="width:42%">Responsibilities</th>
-                <th style="width:38%">Permissions</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${analysis.userRoles
-                .map(
-                  (u) => `<tr>
-                    <td><strong>${esc(u.role)}</strong></td>
-                    <td>${esc(u.responsibilities)}</td>
-                    <td>${esc(u.permissions)}</td>
-                  </tr>`
-                )
-                .join('')}
-            </tbody>
-          </table>
-        `;
-
       case 'technicalRecommendations':
         if (!analysis.technicalRecommendations.length) {
           return `<p class="muted">No technical recommendations generated.</p>`;
@@ -390,6 +370,33 @@ export function buildReportHtml(params: {
                     <td><strong>${esc(t.layer)}</strong></td>
                     <td>${esc(t.recommendation)}</td>
                     <td>${esc(t.rationale)}</td>
+                  </tr>`
+                )
+                .join('')}
+            </tbody>
+          </table>
+        `;
+
+      case 'userRoles':
+        if (!analysis.userRoles.length) {
+          return `<p class="muted">No user roles defined.</p>`;
+        }
+        return `
+          <table>
+            <thead>
+              <tr>
+                <th style="width:20%">Role</th>
+                <th style="width:42%">Responsibilities</th>
+                <th style="width:38%">Permissions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${analysis.userRoles
+                .map(
+                  (u) => `<tr>
+                    <td><strong>${esc(u.role)}</strong></td>
+                    <td>${esc(u.responsibilities)}</td>
+                    <td>${esc(u.permissions)}</td>
                   </tr>`
                 )
                 .join('')}
@@ -426,35 +433,6 @@ export function buildReportHtml(params: {
           </table>
         `;
 
-      case 'userWorkflow':
-        if (!analysis.userWorkflow.length) {
-          return `<p class="muted">No user workflow steps defined.</p>`;
-        }
-        return `
-          <table>
-            <thead>
-              <tr>
-                <th style="width:10%">Step</th>
-                <th style="width:20%">Actor</th>
-                <th style="width:36%">Action</th>
-                <th style="width:34%">Expected Outcome</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${analysis.userWorkflow
-                .map(
-                  (w) => `<tr>
-                    <td class="mono">${w.stepNumber}</td>
-                    <td><strong>${esc(w.actor)}</strong></td>
-                    <td>${esc(w.action)}</td>
-                    <td>${esc(w.outcome)}</td>
-                  </tr>`
-                )
-                .join('')}
-            </tbody>
-          </table>
-        `;
-
       case 'databaseRequirements':
         if (!analysis.databaseRequirements.length) {
           return `<p class="muted">No database entities defined.</p>`;
@@ -475,6 +453,37 @@ export function buildReportHtml(params: {
                     <td><strong>${esc(d.entity)}</strong></td>
                     <td class="mono">${esc(d.attributes.join(', '))}</td>
                     <td>${esc(d.relationships)}</td>
+                  </tr>`
+                )
+                .join('')}
+            </tbody>
+          </table>
+        `;
+
+      case 'apiRequirements':
+        if (!analysis.apiRequirements?.length) {
+          return `<p class="muted">No API endpoints specified.</p>`;
+        }
+        return `
+          <table>
+            <thead>
+              <tr>
+                <th style="width:10%">Method</th>
+                <th style="width:26%">Endpoint</th>
+                <th style="width:30%">Purpose</th>
+                <th style="width:16%">Auth</th>
+                <th style="width:18%">Payload</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${analysis.apiRequirements
+                .map(
+                  (api) => `<tr>
+                    <td class="mono"><strong>${esc(api.method)}</strong></td>
+                    <td class="mono">${esc(api.endpoint)}</td>
+                    <td>${esc(api.purpose)}</td>
+                    <td class="muted">${esc(api.authRequired)}</td>
+                    <td class="muted">${esc(api.payloadSummary)}</td>
                   </tr>`
                 )
                 .join('')}
@@ -666,21 +675,19 @@ export function buildReportHtml(params: {
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>${esc(docTitle)} — BriefReady</title>
+  <title>${esc(docTitle)} — BriefCraft AI</title>
   <style>
     ${getFontFacesCss()}
     @page {
       size: A4 portrait;
       margin: 22mm 16mm 22mm 16mm;
     }
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 0;
       font-family: 'NotoDevanagariLocal', 'DejaVu Sans', 'Liberation Sans', sans-serif;
-      font-size: 10.5pt;
+      font-size: 10.2pt;
       line-height: 1.55;
       color: #0f172a;
       background: #ffffff;
@@ -697,19 +704,19 @@ export function buildReportHtml(params: {
     .brand-mark {
       font-size: 13pt;
       font-weight: 700;
-      color: #1e3a8a;
+      color: ${theme.accent};
       letter-spacing: -0.01em;
     }
     .doc-kicker {
-      font-size: 9.5pt;
+      font-size: 9.2pt;
       font-weight: 700;
-      color: #1d4ed8;
+      color: ${theme.kickerColor};
       letter-spacing: 0.06em;
       text-transform: uppercase;
       margin-bottom: 10px;
     }
     .cover-title {
-      font-size: 26pt;
+      font-size: 25pt;
       font-weight: 700;
       line-height: 1.2;
       color: #0f172a;
@@ -717,7 +724,7 @@ export function buildReportHtml(params: {
       word-wrap: break-word;
     }
     .cover-subtitle {
-      font-size: 11.5pt;
+      font-size: 11pt;
       color: #475569;
       margin: 0 0 24px 0;
       max-width: 155mm;
@@ -751,12 +758,12 @@ export function buildReportHtml(params: {
       break-after: page;
     }
     .toc-title {
-      font-size: 16pt;
+      font-size: 15pt;
       font-weight: 700;
       color: #0f172a;
       margin: 0 0 14px 0;
       padding-bottom: 6px;
-      border-bottom: 2px solid #1e3a8a;
+      border-bottom: 2px solid ${theme.headingBorder};
     }
     .toc-list {
       list-style: none;
@@ -766,24 +773,22 @@ export function buildReportHtml(params: {
     .toc-list li {
       padding: 6px 0;
       border-bottom: 1px dotted #cbd5e1;
-      font-size: 10.5pt;
+      font-size: 10pt;
       color: #1e293b;
     }
-    section.report-section {
-      margin-bottom: 20px;
-    }
+    section.report-section { margin-bottom: 20px; }
     h2.section-heading {
-      font-size: 13.5pt;
+      font-size: 13pt;
       font-weight: 700;
       color: #0f172a;
       margin: 0 0 8px 0;
       padding-bottom: 4px;
-      border-bottom: 1.5px solid #cbd5e1;
+      border-bottom: 1.5px solid ${theme.headingBorder};
       break-after: avoid;
       page-break-after: avoid;
     }
     h3.subheading {
-      font-size: 10.5pt;
+      font-size: 10.2pt;
       font-weight: 700;
       color: #1e293b;
       margin: 10px 0 6px 0;
@@ -796,31 +801,20 @@ export function buildReportHtml(params: {
       white-space: pre-wrap;
       word-break: break-word;
     }
-    p.muted, .muted {
-      color: #64748b;
-      font-size: 9.5pt;
-    }
-    .mono {
-      font-family: 'DejaVu Sans Mono', monospace;
-      font-size: 9pt;
-    }
+    p.muted, .muted { color: #64748b; font-size: 9.2pt; }
+    .mono { font-family: 'DejaVu Sans Mono', monospace; font-size: 8.8pt; }
     table {
       width: 100%;
       border-collapse: collapse;
       margin: 8px 0 12px 0;
       table-layout: fixed;
-      font-size: 9.2pt;
+      font-size: 9pt;
     }
-    thead {
-      display: table-header-group;
-    }
-    tr {
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
     th {
-      background: #f1f5f9;
-      color: #0f172a;
+      background: ${theme.tableHeaderBg};
+      color: ${theme.tableHeaderText};
       font-weight: 700;
       text-align: left;
       padding: 7px 8px;
@@ -836,7 +830,7 @@ export function buildReportHtml(params: {
     }
     .badge {
       display: inline-block;
-      font-size: 8.2pt;
+      font-size: 8pt;
       font-weight: 700;
       padding: 1px 6px;
       border-radius: 3px;
@@ -848,52 +842,36 @@ export function buildReportHtml(params: {
     .badge-medium { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
     .badge-low { background: #f8fafc; color: #475569; border-color: #e2e8f0; }
     .readiness-box, .note-box, .brief-panel {
-      background: #f8fafc;
+      background: ${theme.accentSoft};
       border: 1px solid #e2e8f0;
       padding: 10px 12px;
       border-radius: 4px;
       margin-top: 8px;
     }
-    .readiness-header {
-      font-size: 10pt;
-      margin-bottom: 4px;
-      color: #0f172a;
-    }
-    .avoid-break {
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }
-    .scope-grid {
-      display: block;
-    }
+    .readiness-header { font-size: 10pt; margin-bottom: 4px; color: #0f172a; }
+    .avoid-break { break-inside: avoid; page-break-inside: avoid; }
     .scope-col {
       border: 1px solid #e2e8f0;
       padding: 8px 12px;
       margin-bottom: 8px;
       border-radius: 4px;
     }
-    ul {
-      margin: 4px 0 6px 18px;
-      padding: 0;
-    }
-    li {
-      margin-bottom: 3px;
-    }
+    ul { margin: 4px 0 6px 18px; padding: 0; }
+    li { margin-bottom: 3px; }
   </style>
 </head>
 <body>
   ${
     includeCoverPage
       ? `<div class="cover-page">
-          <div>
-            <div class="brand-mark">BriefReady</div>
-          </div>
+          <div class="brand-mark">BriefCraft AI</div>
           <div>
             <div class="doc-kicker">${esc(reportLabel)}</div>
             <h1 class="cover-title">${esc(docTitle)}</h1>
             <p class="cover-subtitle">${esc(analysis.executiveSummary.slice(0, 260))}${analysis.executiveSummary.length > 260 ? '...' : ''}</p>
             <table class="cover-meta">
               <tr><td class="label">Document Type</td><td>${esc(reportLabel)}</td></tr>
+              <tr><td class="label">Template</td><td>${esc(template === 'corporate' ? 'Corporate Business' : template === 'developer' ? 'Developer Technical' : 'Minimal Professional')}</td></tr>
               <tr><td class="label">Category</td><td>${esc(input.category || 'Software Project')}</td></tr>
               <tr><td class="label">Language</td><td>${esc(input.language)}</td></tr>
               ${customizations?.clientName ? `<tr><td class="label">Prepared For</td><td>${esc(customizations.clientName)}</td></tr>` : ''}
@@ -904,7 +882,7 @@ export function buildReportHtml(params: {
             </table>
           </div>
           <div class="cover-footer">
-            <span>Generated with BriefReady</span>
+            <span>Generated with BriefCraft AI</span>
             <span>${esc(versionLabel)} · ${esc(dateStr)}</span>
           </div>
         </div>`

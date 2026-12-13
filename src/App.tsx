@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FileText, Sparkles } from 'lucide-react';
 import type {
   ActivityEntry,
   AnalysisData,
+  ChatMessage,
   ClientQuestion,
   DocumentCustomizations,
+  ExportLogEntry,
   ProjectInput,
   ProjectRecord,
   ProjectVersion,
@@ -13,9 +16,11 @@ import {
   clearAllLocalData,
   DEFAULT_CUSTOMIZATIONS,
   loadActivities,
+  loadExportHistory,
   loadLocalProjects,
   loadSettings,
   recordActivity,
+  recordExportLog,
   SAMPLE_PROJECT_INPUTS,
   saveLocalProjects,
   saveSettings,
@@ -40,8 +45,22 @@ import { ProjectsView } from './components/ProjectsView';
 import { VersionHistoryView } from './components/VersionHistoryView';
 import { SettingsView } from './components/SettingsView';
 import { SharedReportView } from './components/SharedReportView';
+import { AnalystChatView } from './components/AnalystChatView';
+import { RiskAndDependencyView } from './components/RiskAndDependencyView';
+import { ExportHistoryView } from './components/ExportHistoryView';
 import { ToastContainer, type ToastMessage } from './components/Toast';
 import { ConfirmDialog } from './components/ConfirmDialog';
+
+const PROJECT_SCOPED_ROUTES: WorkspaceRoute[] = [
+  'analysis',
+  'analyst-chat',
+  'versions',
+  'risk-analysis',
+  'questions',
+  'report',
+  'client-reports',
+  'technical-reports',
+];
 
 export default function App() {
   const shareTokenFromUrl = useMemo(() => {
@@ -50,10 +69,11 @@ export default function App() {
   }, []);
 
   const [activeShareToken, setActiveShareToken] = useState<string | null>(shareTokenFromUrl);
-  const [route, setRoute] = useState<WorkspaceRoute>('landing');
+  const [route, setRoute] = useState<WorkspaceRoute>('dashboard');
   const [settings, setSettings] = useState<UserSettings>(() => loadSettings());
   const [projects, setProjects] = useState<ProjectRecord[]>(() => loadLocalProjects());
   const [activities, setActivities] = useState<ActivityEntry[]>(() => loadActivities());
+  const [exportLogs, setExportLogs] = useState<ExportLogEntry[]>(() => loadExportHistory());
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [prefillInput, setPrefillInput] = useState<ProjectInput | null>(null);
 
@@ -90,7 +110,6 @@ export default function App() {
     }, 4500);
   }, []);
 
-  // Sync theme to <html>
   useEffect(() => {
     if (settings.theme === 'dark') {
       document.documentElement.classList.add('dark');
@@ -100,7 +119,6 @@ export default function App() {
     saveSettings(settings);
   }, [settings]);
 
-  // Initial health & server project hydration
   useEffect(() => {
     checkHealth()
       .then((h) => {
@@ -136,10 +154,22 @@ export default function App() {
       });
   }, []);
 
-  const activeProject = useMemo(
-    () => projects.find((p) => p.id === activeProjectId) || null,
-    [projects, activeProjectId]
-  );
+  const analyzedProjects = useMemo(() => projects.filter((p) => Boolean(p.analysis)), [projects]);
+
+  const activeProject = useMemo(() => {
+    if (activeProjectId) {
+      const found = projects.find((p) => p.id === activeProjectId);
+      if (found) return found;
+    }
+    return analyzedProjects[0] || null;
+  }, [projects, activeProjectId, analyzedProjects]);
+
+  const handleNavigate = (next: WorkspaceRoute) => {
+    if (PROJECT_SCOPED_ROUTES.includes(next) && !activeProject && analyzedProjects.length > 0) {
+      setActiveProjectId(analyzedProjects[0].id);
+    }
+    setRoute(next);
+  };
 
   const persistProject = useCallback(
     async (record: ProjectRecord, activityAction?: string) => {
@@ -174,6 +204,21 @@ export default function App() {
     []
   );
 
+  const handleRecordExport = useCallback(
+    (entry: Omit<ExportLogEntry, 'id' | 'timestamp'>) => {
+      const next = recordExportLog(entry);
+      setExportLogs(next);
+      setActivities(
+        recordActivity(
+          entry.projectId,
+          entry.projectTitle,
+          `Exported ${entry.reportType === 'client' ? 'Client' : 'Developer'} ${entry.format}`
+        )
+      );
+    },
+    []
+  );
+
   const handleSubmitAnalysis = async (input: ProjectInput) => {
     setIsAnalyzing(true);
     setAnalysisError(null);
@@ -190,6 +235,7 @@ export default function App() {
         originalGeneratedAnalysis: structuredClone(analysis),
         documentCustomizations: {
           ...DEFAULT_CUSTOMIZATIONS,
+          template: settings.defaultTemplate || 'minimal',
           authorName: settings.displayName,
         },
         versions: [
@@ -201,6 +247,7 @@ export default function App() {
             analysis: structuredClone(analysis),
           },
         ],
+        chatHistory: [],
         createdAt: now,
         updatedAt: now,
       };
@@ -229,9 +276,11 @@ export default function App() {
       originalGeneratedAnalysis: null,
       documentCustomizations: {
         ...DEFAULT_CUSTOMIZATIONS,
+        template: settings.defaultTemplate || 'minimal',
         authorName: settings.displayName,
       },
       versions: [],
+      chatHistory: [],
       createdAt: now,
       updatedAt: now,
     };
@@ -243,7 +292,12 @@ export default function App() {
 
   const handleOpenProject = (
     project: ProjectRecord,
-    target: 'analysis' | 'questions' | 'report' = 'analysis'
+    target:
+      | 'analysis'
+      | 'questions'
+      | 'report'
+      | 'analyst-chat'
+      | 'risk-analysis' = 'analysis'
   ) => {
     setActiveProjectId(project.id);
     setHasUnsavedChanges(false);
@@ -317,6 +371,30 @@ export default function App() {
     notify('success', 'Project renamed');
   };
 
+  const handleUpdateAnalysis = (nextAnalysis: AnalysisData, saveImmediate = false) => {
+    if (!activeProject) return;
+    const updated: ProjectRecord = {
+      ...activeProject,
+      analysis: nextAnalysis,
+    };
+    if (saveImmediate) {
+      persistProject(updated);
+    } else {
+      setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+      setHasUnsavedChanges(true);
+    }
+  };
+
+  const handleUpdateChatHistory = (projectId: string, messages: ChatMessage[]) => {
+    const target = projects.find((p) => p.id === projectId);
+    if (!target) return;
+    const updated: ProjectRecord = {
+      ...target,
+      chatHistory: messages,
+    };
+    persistProject(updated);
+  };
+
   const handleUpdateQuestions = (questions: ClientQuestion[], saveImmediate = false) => {
     if (!activeProject || !activeProject.analysis) return;
     const nextAnalysis: AnalysisData = {
@@ -352,7 +430,8 @@ export default function App() {
         activeProject.analysis,
         questions
       );
-      const nextVersionNum = (activeProject.versions[activeProject.versions.length - 1]?.versionNumber || 1) + 1;
+      const nextVersionNum =
+        (activeProject.versions[activeProject.versions.length - 1]?.versionNumber || 1) + 1;
       const now = new Date().toISOString();
       const updatedProject: ProjectRecord = {
         ...activeProject,
@@ -461,6 +540,7 @@ export default function App() {
           analysis: structuredClone(activeProject.originalGeneratedAnalysis!),
           documentCustomizations: {
             ...DEFAULT_CUSTOMIZATIONS,
+            template: settings.defaultTemplate || 'minimal',
             authorName: settings.displayName,
           },
         };
@@ -500,7 +580,7 @@ export default function App() {
       open: true,
       title: 'Clear all saved project history?',
       description:
-        'All locally stored projects, analyses, and activity logs will be permanently deleted.',
+        'All locally stored projects, analyses, export logs, and activity logs will be permanently deleted.',
       confirmLabel: 'Clear Everything',
       destructive: true,
       onConfirm: async () => {
@@ -509,6 +589,7 @@ export default function App() {
         clearAllLocalData();
         setProjects([]);
         setActivities([]);
+        setExportLogs([]);
         setActiveProjectId(null);
         for (const id of ids) {
           try {
@@ -522,6 +603,30 @@ export default function App() {
     });
   };
 
+  const renderEmptyAnalyzedState = (featureName: string) => (
+    <div className="mx-auto max-w-xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center space-y-4">
+      <FileText className="h-9 w-9 text-indigo-600 dark:text-indigo-400 mx-auto" />
+      <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+        No Analyzed Project Selected
+      </h2>
+      <p className="text-sm text-slate-600 dark:text-slate-400">
+        Create and analyze a project request first to open {featureName}.
+      </p>
+      <button
+        type="button"
+        onClick={() => {
+          setPrefillInput(null);
+          setAnalysisError(null);
+          setRoute('new-analysis');
+        }}
+        className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 cursor-pointer"
+      >
+        <Sparkles className="h-4 w-4" />
+        <span>New Analysis</span>
+      </button>
+    </div>
+  );
+
   if (activeShareToken) {
     return (
       <SharedReportView
@@ -529,7 +634,7 @@ export default function App() {
         onExitShare={() => {
           window.history.replaceState({}, '', '/');
           setActiveShareToken(null);
-          setRoute('landing');
+          setRoute('dashboard');
         }}
       />
     );
@@ -564,8 +669,13 @@ export default function App() {
     <>
       <AppShell
         activeRoute={route}
-        onNavigate={(next) => setRoute(next)}
+        onNavigate={handleNavigate}
         activeProject={activeProject}
+        analyzedProjects={analyzedProjects}
+        onSelectProject={(id) => {
+          setActiveProjectId(id);
+          setHasUnsavedChanges(false);
+        }}
         theme={settings.theme}
         onToggleTheme={() =>
           setSettings((s) => ({ ...s, theme: s.theme === 'dark' ? 'light' : 'dark' }))
@@ -576,79 +686,143 @@ export default function App() {
           <DashboardView
             projects={projects}
             activities={activities}
+            exportLogs={exportLogs}
             settings={settings}
             onNewAnalysis={() => {
               setPrefillInput(null);
               setAnalysisError(null);
               setRoute('new-analysis');
             }}
+            onOpenDocAnalyzer={() => {
+              setPrefillInput(null);
+              setAnalysisError(null);
+              setRoute('document-analyzer');
+            }}
             onOpenProject={handleOpenProject}
             onDuplicateProject={handleDuplicateProject}
             onDeleteProject={handleDeleteProject}
             onOpenProjects={() => setRoute('projects')}
-            onOpenSettings={() => setRoute('settings')}
+            onOpenExportHistory={() => setRoute('export-history')}
           />
         )}
 
-        {route === 'new-analysis' && (
+        {(route === 'new-analysis' || route === 'document-analyzer') && (
           <NewAnalysisView
-            key={prefillInput?.title || 'blank'}
+            key={`${route}-${prefillInput?.title || 'blank'}`}
             initialInput={prefillInput}
             defaultLanguage={settings.preferredLanguage}
             aiConfigured={aiConfigured}
             isAnalyzing={isAnalyzing}
             analysisError={analysisError}
+            standaloneUploadMode={route === 'document-analyzer'}
             onSubmitAnalysis={handleSubmitAnalysis}
             onSaveDraft={handleSaveDraft}
             onNotify={notify}
           />
         )}
 
-        {route === 'analysis' && activeProject && (
-          <AnalysisResultsView
+        {route === 'analysis' &&
+          (activeProject?.analysis ? (
+            <AnalysisResultsView
+              project={activeProject}
+              isRegeneratingSection={isRegeneratingSection}
+              onUpdateAnalysis={handleUpdateAnalysis}
+              onRegenerateSection={handleRegenerateSection}
+              onSaveProject={handleSaveActiveProject}
+              onNavigateQuestions={() => setRoute('questions')}
+              onNavigateReport={() => setRoute('report')}
+              onNavigateAnalystChat={() => setRoute('analyst-chat')}
+              onNavigateRiskAnalysis={() => setRoute('risk-analysis')}
+              onNotify={notify}
+            />
+          ) : (
+            renderEmptyAnalyzedState('Requirement Analyzer')
+          ))}
+
+        {route === 'analyst-chat' && (
+          <AnalystChatView
             project={activeProject}
-            isRegeneratingSection={isRegeneratingSection}
-            onRegenerateSection={handleRegenerateSection}
-            onSaveProject={handleSaveActiveProject}
-            onNavigateQuestions={() => setRoute('questions')}
-            onNavigateReport={() => setRoute('report')}
+            analyzedProjects={analyzedProjects}
+            onSelectProject={(id) => setActiveProjectId(id)}
+            onUpdateChatHistory={handleUpdateChatHistory}
+            onNewAnalysis={() => {
+              setPrefillInput(null);
+              setRoute('new-analysis');
+            }}
             onNotify={notify}
           />
         )}
 
-        {route === 'questions' && activeProject?.analysis && (
-          <ClientQuestionsView
-            projectTitle={activeProject.analysis.projectTitle}
-            questions={activeProject.analysis.clientQuestions}
-            isReanalyzing={isReanalyzing}
-            onUpdateQuestions={handleUpdateQuestions}
-            onReanalyzeWithAnswers={handleReanalyzeWithAnswers}
-          />
-        )}
-
-        {route === 'report' && activeProject && (
-          <ReportWorkspaceView
+        {route === 'risk-analysis' && (
+          <RiskAndDependencyView
             project={activeProject}
-            settings={settings}
-            hasUnsavedChanges={hasUnsavedChanges}
-            onUpdateProjectDraft={handleUpdateReportDraft}
-            onSaveProject={handleSaveActiveProject}
-            onRestoreOriginal={handleRestoreOriginal}
-            onToggleShare={handleToggleShare}
+            analyzedProjects={analyzedProjects}
+            onSelectProject={(id) => setActiveProjectId(id)}
+            onUpdateAnalysis={handleUpdateAnalysis}
             onNotify={notify}
           />
         )}
 
-        {route === 'versions' && activeProject && (
+        {route === 'questions' &&
+          (activeProject?.analysis ? (
+            <ClientQuestionsView
+              projectTitle={activeProject.analysis.projectTitle}
+              questions={activeProject.analysis.clientQuestions}
+              isReanalyzing={isReanalyzing}
+              onUpdateQuestions={handleUpdateQuestions}
+              onReanalyzeWithAnswers={handleReanalyzeWithAnswers}
+            />
+          ) : (
+            renderEmptyAnalyzedState('Client Clarification Q&A')
+          ))}
+
+        {(route === 'report' ||
+          route === 'client-reports' ||
+          route === 'technical-reports') &&
+          (activeProject?.analysis ? (
+            <ReportWorkspaceView
+              project={activeProject}
+              settings={settings}
+              forcedReportType={
+                route === 'client-reports'
+                  ? 'client'
+                  : route === 'technical-reports'
+                  ? 'developer'
+                  : undefined
+              }
+              hasUnsavedChanges={hasUnsavedChanges}
+              onUpdateProjectDraft={handleUpdateReportDraft}
+              onSaveProject={handleSaveActiveProject}
+              onRestoreOriginal={handleRestoreOriginal}
+              onToggleShare={handleToggleShare}
+              onRecordExport={handleRecordExport}
+              onNotify={notify}
+            />
+          ) : (
+            renderEmptyAnalyzedState('Document Studio')
+          ))}
+
+        {route === 'versions' && (
           <VersionHistoryView
             project={activeProject}
+            analyzedProjects={analyzedProjects}
+            onSelectProject={(id) => setActiveProjectId(id)}
             onRestoreVersion={handleRestoreVersion}
           />
         )}
 
-        {route === 'projects' && (
+        {(route === 'projects' ||
+          route === 'recent-projects' ||
+          route === 'saved-reports') && (
           <ProjectsView
             projects={projects}
+            filterMode={
+              route === 'recent-projects'
+                ? 'recent'
+                : route === 'saved-reports'
+                ? 'saved-reports'
+                : 'all'
+            }
             onNewAnalysis={() => {
               setPrefillInput(null);
               setAnalysisError(null);
@@ -658,16 +832,41 @@ export default function App() {
             onRenameProject={handleRenameProject}
             onDuplicateProject={handleDuplicateProject}
             onDeleteProject={handleDeleteProject}
+            onRecordExport={handleRecordExport}
             onNotify={notify}
           />
         )}
 
-        {route === 'settings' && (
+        {route === 'export-history' && (
+          <ExportHistoryView
+            logs={exportLogs}
+            projects={projects}
+            onOpenProjectReport={(proj) => {
+              setActiveProjectId(proj.id);
+              setRoute('report');
+            }}
+            onNotify={notify}
+          />
+        )}
+
+        {(route === 'settings-preferences' ||
+          route === 'settings-language' ||
+          route === 'settings-theme' ||
+          route === 'settings-account') && (
           <SettingsView
             settings={settings}
             projects={projects}
             aiConfigured={aiConfigured}
             pdfEngine={pdfEngine}
+            activeSection={
+              route === 'settings-language'
+                ? 'language'
+                : route === 'settings-theme'
+                ? 'theme'
+                : route === 'settings-account'
+                ? 'account'
+                : 'preferences'
+            }
             onUpdateSettings={(next) => {
               setSettings(next);
               notify('success', 'Preferences saved');

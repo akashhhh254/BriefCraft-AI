@@ -2,6 +2,7 @@ import { Download, Moon, Sun, Trash2 } from 'lucide-react';
 import type {
   LanguageOption,
   ProjectRecord,
+  ReportTemplate,
   ReportType,
   UserSettings,
 } from '../types/briefready';
@@ -11,6 +12,7 @@ interface SettingsViewProps {
   projects: ProjectRecord[];
   aiConfigured: boolean | null;
   pdfEngine: string | null;
+  activeSection?: 'preferences' | 'language' | 'theme' | 'account';
   onUpdateSettings: (next: UserSettings) => void;
   onClearHistory: () => void;
 }
@@ -20,6 +22,7 @@ export function SettingsView({
   projects,
   aiConfigured,
   pdfEngine,
+  activeSection = 'preferences',
   onUpdateSettings,
   onClearHistory,
 }: SettingsViewProps) {
@@ -30,28 +33,36 @@ export function SettingsView({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `briefready-workspace-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `briefcraft-workspace-backup-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
 
+  const sectionHighlight = (id: 'preferences' | 'language' | 'theme' | 'account') =>
+    activeSection === id
+      ? 'border-indigo-400 dark:border-indigo-700 ring-1 ring-indigo-500/20'
+      : 'border-slate-200 dark:border-slate-800';
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="pb-4 border-b border-slate-200 dark:border-slate-800">
         <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Settings
+          Workspace Settings
         </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Configure your profile, default language, theme, document layout, and local storage.
+          Configure your profile, analysis language, color theme, report templates, and stored
+          workspace data.
         </p>
       </div>
 
-      {/* Profile */}
-      <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+      {/* Account & Profile */}
+      <section
+        className={`rounded-xl border bg-white dark:bg-slate-900 p-6 space-y-4 ${sectionHighlight('account')}`}
+      >
         <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
-          Profile Information
+          Account &amp; Author Profile
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
@@ -84,15 +95,16 @@ export function SettingsView({
         </div>
       </section>
 
-      {/* Preferences */}
-      <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
+      {/* Language & Localization */}
+      <section
+        className={`rounded-xl border bg-white dark:bg-slate-900 p-6 space-y-4 ${sectionHighlight('language')}`}
+      >
         <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
-          Analysis &amp; Document Preferences
+          Language &amp; Localization
         </h2>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs text-slate-500 mb-1">Preferred Language</label>
+            <label className="block text-xs text-slate-500 mb-1">Preferred Output Language</label>
             <select
               value={settings.preferredLanguage}
               onChange={(e) =>
@@ -105,12 +117,32 @@ export function SettingsView({
             >
               <option value="English">English</option>
               <option value="Hindi">Hindi (हिंदी)</option>
+              <option value="Hinglish">Hinglish (Hindi + English)</option>
               <option value="Bilingual">Bilingual (English + हिंदी)</option>
             </select>
           </div>
+          <div className="flex items-end">
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              Applies to new AI analyses, Business Analyst chat, and Devanagari Unicode fonts inside
+              PDF &amp; DOCX exports.
+            </p>
+          </div>
+        </div>
+      </section>
 
+      {/* Theme & Preferences */}
+      <section
+        className={`rounded-xl border bg-white dark:bg-slate-900 p-6 space-y-5 ${
+          activeSection === 'theme' ? sectionHighlight('theme') : sectionHighlight('preferences')
+        }`}
+      >
+        <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
+          Theme &amp; Document Studio Preferences
+        </h2>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs text-slate-500 mb-1">Default Report Type</label>
+            <label className="block text-xs text-slate-500 mb-1">Default Report Mode</label>
             <select
               value={settings.defaultReportType}
               onChange={(e) =>
@@ -127,7 +159,25 @@ export function SettingsView({
           </div>
 
           <div>
-            <label className="block text-xs text-slate-500 mb-1">Theme</label>
+            <label className="block text-xs text-slate-500 mb-1">Default Report Template</label>
+            <select
+              value={settings.defaultTemplate || 'minimal'}
+              onChange={(e) =>
+                onUpdateSettings({
+                  ...settings,
+                  defaultTemplate: e.target.value as ReportTemplate,
+                })
+              }
+              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm"
+            >
+              <option value="minimal">Minimal Professional</option>
+              <option value="corporate">Corporate Business</option>
+              <option value="developer">Developer Technical</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs text-slate-500 mb-1">Color Theme</label>
             <div className="flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 p-1">
               <button
                 type="button"

@@ -25,10 +25,16 @@ import type {
 import { SECTION_LABELS } from '../src/types/briefready.ts';
 import { getOrderedSectionsForReport } from './reportHtml.ts';
 
-function makeCell(text: string, isHeader = false, widthPct?: number): TableCell {
+function makeCell(
+  text: string,
+  isHeader = false,
+  widthPct?: number,
+  headerFill = 'F1F5F9',
+  headerTextColor = '0F172A'
+): TableCell {
   return new TableCell({
     width: widthPct ? { size: widthPct, type: WidthType.PERCENTAGE } : undefined,
-    shading: isHeader ? { type: ShadingType.SOLID, color: 'F1F5F9', fill: 'F1F5F9' } : undefined,
+    shading: isHeader ? { type: ShadingType.SOLID, color: headerFill, fill: headerFill } : undefined,
     borders: {
       top: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
       bottom: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
@@ -43,7 +49,7 @@ function makeCell(text: string, isHeader = false, widthPct?: number): TableCell 
             text: text || '—',
             bold: isHeader,
             size: 20,
-            color: isHeader ? '0F172A' : '1E293B',
+            color: isHeader ? headerTextColor : '1E293B',
           }),
         ],
       }),
@@ -51,13 +57,18 @@ function makeCell(text: string, isHeader = false, widthPct?: number): TableCell 
   });
 }
 
-function makeTable(headers: string[], rows: string[][]): Table {
+function makeTableWithTheme(
+  headers: string[],
+  rows: string[][],
+  headerFill = 'F1F5F9',
+  headerTextColor = '0F172A'
+): Table {
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
       new TableRow({
         tableHeader: true,
-        children: headers.map((h) => makeCell(h, true)),
+        children: headers.map((h) => makeCell(h, true, undefined, headerFill, headerTextColor)),
       }),
       ...rows.map(
         (r) =>
@@ -101,8 +112,18 @@ export async function generateReportDocxBuffer(params: {
     includeToc = true,
   } = params;
 
+  const template =
+    customizations?.template || (reportType === 'developer' ? 'developer' : 'minimal');
+  const headerFill =
+    template === 'corporate' ? '1E3A8A' : template === 'developer' ? '0F172A' : 'F1F5F9';
+  const headerTextColor = template === 'minimal' ? '0F172A' : 'FFFFFF';
+  const accentColor =
+    template === 'corporate' ? '1E3A8A' : template === 'developer' ? '2563EB' : '4338CA';
+  const makeTable = (headers: string[], rows: string[][]) =>
+    makeTableWithTheme(headers, rows, headerFill, headerTextColor);
+
   const docTitle =
-    customizations?.reportTitleOverride?.trim() || analysis.projectTitle || input.title || 'BriefReady Report';
+    customizations?.reportTitleOverride?.trim() || analysis.projectTitle || input.title || 'BriefCraft AI Report';
   const reportLabel =
     reportType === 'client' ? 'Client-Ready Project Brief' : 'Developer Technical Specification';
   const versionLabel = customizations?.versionLabel?.trim() || 'v1.0';
@@ -119,11 +140,11 @@ export async function generateReportDocxBuffer(params: {
     children.push(
       new Paragraph({
         spacing: { before: 600, after: 120 },
-        children: [new TextRun({ text: 'BriefReady', bold: true, size: 28, color: '1E3A8A' })],
+        children: [new TextRun({ text: 'BriefCraft AI', bold: true, size: 28, color: accentColor })],
       }),
       new Paragraph({
         spacing: { after: 160 },
-        children: [new TextRun({ text: reportLabel.toUpperCase(), bold: true, size: 20, color: '1D4ED8' })],
+        children: [new TextRun({ text: reportLabel.toUpperCase(), bold: true, size: 20, color: accentColor })],
       }),
       new Paragraph({
         heading: HeadingLevel.TITLE,
@@ -364,6 +385,22 @@ export async function generateReportDocxBuffer(params: {
                 analysis.databaseRequirements.map((d) => [d.entity, d.attributes.join(', '), d.relationships])
               )
             : new Paragraph({ children: [new TextRun({ text: 'No database entities defined.', italics: true })] })
+        );
+        break;
+      case 'apiRequirements':
+        children.push(
+          analysis.apiRequirements?.length
+            ? makeTable(
+                ['Method', 'Endpoint', 'Purpose', 'Auth', 'Payload'],
+                analysis.apiRequirements.map((a) => [
+                  a.method,
+                  a.endpoint,
+                  a.purpose,
+                  a.authRequired,
+                  a.payloadSummary,
+                ])
+              )
+            : new Paragraph({ children: [new TextRun({ text: 'No API endpoints defined.', italics: true })] })
         );
         break;
       case 'securityRequirements':

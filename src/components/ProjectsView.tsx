@@ -9,26 +9,30 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
-import type { ProjectRecord, ProjectStatus } from '../types/briefready';
+import type { ExportLogEntry, ProjectRecord, ProjectStatus } from '../types/briefready';
 import { downloadDocxReport, downloadPdfReport } from '../services/apiService';
 
 interface ProjectsViewProps {
   projects: ProjectRecord[];
+  filterMode?: 'all' | 'recent' | 'saved-reports';
   onNewAnalysis: () => void;
   onOpenProject: (project: ProjectRecord, target?: 'analysis' | 'questions' | 'report') => void;
   onRenameProject: (id: string, newTitle: string) => void;
   onDuplicateProject: (project: ProjectRecord) => void;
   onDeleteProject: (project: ProjectRecord) => void;
+  onRecordExport?: (entry: Omit<ExportLogEntry, 'id' | 'timestamp'>) => void;
   onNotify: (type: 'success' | 'error' | 'info', message: string) => void;
 }
 
 export function ProjectsView({
   projects,
+  filterMode = 'all',
   onNewAnalysis,
   onOpenProject,
   onRenameProject,
   onDuplicateProject,
   onDeleteProject,
+  onRecordExport,
   onNotify,
 }: ProjectsViewProps) {
   const [search, setSearch] = useState('');
@@ -40,7 +44,11 @@ export function ProjectsView({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const now = Date.now();
-    return projects.filter((p) => {
+    const sorted = [...projects].sort(
+      (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+    );
+    const list = sorted.filter((p) => {
+      if (filterMode === 'saved-reports' && !p.analysis) return false;
       if (statusFilter !== 'All' && p.status !== statusFilter) return false;
       if (dateFilter !== 'all') {
         const updatedMs = new Date(p.updatedAt).getTime();
@@ -53,7 +61,8 @@ export function ProjectsView({
       const cat = (p.input.category || '').toLowerCase();
       return title.includes(q) || desc.includes(q) || cat.includes(q);
     });
-  }, [projects, search, statusFilter, dateFilter]);
+    return filterMode === 'recent' ? list.slice(0, 12) : list;
+  }, [projects, filterMode, search, statusFilter, dateFilter]);
 
   const handleQuickExport = async (project: ProjectRecord, format: 'pdf' | 'docx') => {
     if (!project.analysis) {
@@ -71,9 +80,23 @@ export function ProjectsView({
       };
       if (format === 'pdf') {
         await downloadPdfReport(payload);
+        onRecordExport?.({
+          projectId: project.id,
+          projectTitle: project.analysis.projectTitle,
+          format: 'PDF',
+          reportType: 'client',
+          template: project.documentCustomizations.template || 'minimal',
+        });
         onNotify('success', 'Downloaded A4 PDF report');
       } else {
         await downloadDocxReport(payload);
+        onRecordExport?.({
+          projectId: project.id,
+          projectTitle: project.analysis.projectTitle,
+          format: 'DOCX',
+          reportType: 'client',
+          template: project.documentCustomizations.template || 'minimal',
+        });
         onNotify('success', 'Downloaded DOCX report');
       }
     } catch (err) {
@@ -81,21 +104,33 @@ export function ProjectsView({
     }
   };
 
+  const pageTitle =
+    filterMode === 'recent'
+      ? 'Recent Projects'
+      : filterMode === 'saved-reports'
+      ? 'Saved Reports'
+      : 'All Projects';
+
+  const pageSubtitle =
+    filterMode === 'recent'
+      ? 'Most recently updated analyses and active drafts.'
+      : filterMode === 'saved-reports'
+      ? 'Completed project analyses ready for Document Studio editing and PDF/DOCX export.'
+      : 'Manage saved analyses, resume draft projects, rename, duplicate, or export reports.';
+
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Projects &amp; History
+            {pageTitle}
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Manage saved analyses, resume draft projects, rename, duplicate, or export reports.
-          </p>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{pageSubtitle}</p>
         </div>
         <button
           type="button"
           onClick={onNewAnalysis}
-          className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus className="h-4 w-4" />
           <span>New Project</span>

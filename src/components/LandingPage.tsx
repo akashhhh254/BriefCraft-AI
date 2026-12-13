@@ -64,7 +64,7 @@ export function LandingPage({
             href="#top"
             className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
           >
-            BriefReady
+            BriefCraft AI
           </a>
 
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600 dark:text-slate-300">
@@ -241,7 +241,7 @@ export function LandingPage({
               <div className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
                   <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Output · Structured BriefReady Analysis
+                    Output · Structured BriefCraft AI Analysis
                   </span>
                   <div className="flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-900 p-1">
                     {PREVIEW_TABS.map((tab) => (
@@ -391,7 +391,7 @@ export function LandingPage({
         <section id="how-it-works" className="mx-auto max-w-7xl px-6 py-16 lg:py-20">
           <div className="max-w-2xl">
             <h2 className="font-display text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-              How BriefReady works
+              How BriefCraft AI works
             </h2>
             <p className="mt-2 text-sm lg:text-base text-slate-600 dark:text-slate-400">
               A three-step workflow from unstructured client notes to signed-off documentation.
@@ -610,7 +610,7 @@ export function LandingPage({
         <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-4 px-6 py-8 text-xs text-slate-500 dark:text-slate-400">
           <div className="flex items-center gap-3">
             <span className="font-display text-sm font-semibold text-slate-900 dark:text-white">
-              BriefReady
+              BriefCraft AI
             </span>
             <span aria-hidden="true">·</span>
             <span>From Vague Ideas to Clear Project Briefs</span>
