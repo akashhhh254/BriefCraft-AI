@@ -1,6 +1,13 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import type {
   AnalysisData,
+  BriefReviewConfirmedItem,
+  BriefReviewDeliverableItem,
+  BriefReviewMissingItem,
+  BriefReviewQuestion,
+  BriefReviewResult,
+  BriefReviewRiskPriority,
+  BriefReviewUnclearItem,
   ChatMessage,
   ClientQuestion,
   Priority,
@@ -1051,3 +1058,340 @@ ${question}`;
     return text;
   });
 }
+
+const briefReviewResponseSchema = {
+  type: Type.OBJECT,
+  properties: {
+    projectTypeDetected: { type: Type.STRING },
+    confirmed: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          requirement: { type: Type.STRING },
+          evidence: { type: Type.STRING },
+        },
+        required: ['requirement', 'evidence'],
+      },
+    },
+    unclear: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          statement: { type: Type.STRING },
+          evidence: { type: Type.STRING },
+          issue: { type: Type.STRING },
+          confidence: { type: Type.STRING },
+          riskPriority: { type: Type.STRING },
+        },
+        required: ['statement', 'evidence', 'issue', 'confidence', 'riskPriority'],
+      },
+    },
+    missing: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          gap: { type: Type.STRING },
+          reason: { type: Type.STRING },
+        },
+        required: ['gap', 'reason'],
+      },
+    },
+    questions: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          question: { type: Type.STRING },
+          gapRef: { type: Type.STRING },
+          riskPriority: { type: Type.STRING },
+          whyNeeded: { type: Type.STRING },
+        },
+        required: ['question', 'gapRef', 'riskPriority', 'whyNeeded'],
+      },
+    },
+    brief: {
+      type: Type.OBJECT,
+      properties: {
+        projectSummary: { type: Type.STRING },
+        confirmedDeliverables: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+        },
+        itemsToClarify: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+        },
+        awaitingClientDetails: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+        },
+      },
+      required: [
+        'projectSummary',
+        'confirmedDeliverables',
+        'itemsToClarify',
+        'awaitingClientDetails',
+      ],
+    },
+  },
+  required: ['projectTypeDetected', 'confirmed', 'unclear', 'missing', 'questions', 'brief'],
+};
+
+function sanitizeRiskPriority(val: unknown): BriefReviewRiskPriority {
+  const s = String(val ?? '').trim();
+  if (/^high$/i.test(s)) return 'High';
+  if (/^low$/i.test(s)) return 'Low';
+  return 'Medium';
+}
+
+function sanitizeUnclearConfidence(val: unknown): 'Medium' | 'Low' {
+  const s = String(val ?? '').trim();
+  if (/^low$/i.test(s)) return 'Low';
+  return 'Medium';
+}
+
+function riskRank(priority: BriefReviewRiskPriority): number {
+  if (priority === 'High') return 0;
+  if (priority === 'Medium') return 1;
+  return 2;
+}
+
+export function validateAndNormalizeBriefReview(
+  raw: unknown,
+  originalClientText: string
+): BriefReviewResult {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Invalid JSON structure: expected a root object.');
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    !Array.isArray(obj.confirmed) ||
+    !Array.isArray(obj.unclear) ||
+    !Array.isArray(obj.missing) ||
+    !Array.isArray(obj.questions) ||
+    typeof obj.brief !== 'object' ||
+    obj.brief === null
+  ) {
+    throw new Error(
+      'Invalid JSON structure: missing required arrays (confirmed, unclear, missing, questions) or brief object.'
+    );
+  }
+
+  const str = (v: unknown, fb = ''): string => (typeof v === 'string' ? v.trim() : fb);
+
+  const confirmed: BriefReviewConfirmedItem[] = [];
+  const unclear: BriefReviewUnclearItem[] = [];
+  let downgradedCount = 0;
+
+  (obj.confirmed as Array<Record<string, unknown>>).forEach((item, idx) => {
+    const requirement = str(item?.requirement);
+    if (!requirement) return;
+    const rawEvidence = str(item?.evidence);
+    // Crucial verbatim exact-match check against original client request
+    const isVerbatim = rawEvidence.length > 0 && originalClientText.includes(rawEvidence);
+
+    if (isVerbatim) {
+      confirmed.push({
+        id: `conf-${idx + 1}`,
+        requirement,
+        evidence: rawEvidence,
+        confidence: 'High',
+        evidenceVerified: true,
+      });
+    } else {
+      downgradedCount += 1;
+      unclear.push({
+        id: `unc-dg-${idx + 1}`,
+        statement: requirement,
+        evidence: rawEvidence,
+        evidenceVerified: false,
+        issue:
+          'Quoted evidence could not be verified verbatim against the original client text.',
+        confidence: 'Low',
+        riskPriority: 'Medium',
+        downgradedFromConfirmed: true,
+        verificationNote:
+          'Downgraded from Confirmed: quoted evidence was not found verbatim in the client request.',
+      });
+    }
+  });
+
+  (obj.unclear as Array<Record<string, unknown>>).forEach((item, idx) => {
+    const statement = str(item?.statement);
+    if (!statement) return;
+    const rawEvidence = str(item?.evidence);
+    const evidenceVerified = rawEvidence.length > 0 && originalClientText.includes(rawEvidence);
+    unclear.push({
+      id: `unc-${idx + 1}`,
+      statement,
+      evidence: rawEvidence,
+      evidenceVerified,
+      issue: str(
+        item?.issue,
+        'Mentioned in client request, but lacks concrete, measurable acceptance criteria.'
+      ),
+      confidence: sanitizeUnclearConfidence(item?.confidence),
+      riskPriority: sanitizeRiskPriority(item?.riskPriority),
+    });
+  });
+
+  const missing: BriefReviewMissingItem[] = (obj.missing as Array<Record<string, unknown>>)
+    .map((item, idx) => ({
+      id: `mis-${idx + 1}`,
+      gap: str(item?.gap),
+      reason: str(item?.reason, 'Essential project detail omitted from the client request.'),
+      priority: 'High' as const,
+    }))
+    .filter((m) => m.gap.length > 0);
+
+  const seenQuestions = new Set<string>();
+  const questions: BriefReviewQuestion[] = (obj.questions as Array<Record<string, unknown>>)
+    .map((item, idx) => ({
+      id: `q-${idx + 1}`,
+      question: str(item?.question),
+      gapRef: str(item?.gapRef, 'Clarification Gap'),
+      riskPriority: sanitizeRiskPriority(item?.riskPriority),
+      whyNeeded: str(item?.whyNeeded, 'Needed to prevent scope ambiguity and rework.'),
+    }))
+    .filter((q) => {
+      if (!q.question) return false;
+      const key = q.question.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      if (seenQuestions.has(key)) return false;
+      seenQuestions.add(key);
+      return true;
+    })
+    .sort((a, b) => riskRank(a.riskPriority) - riskRank(b.riskPriority));
+
+  const briefObj = obj.brief as Record<string, unknown>;
+  const toStringList = (v: unknown): string[] =>
+    Array.isArray(v) ? v.map((x) => String(x ?? '').trim()).filter(Boolean) : [];
+
+  const rawDeliverables = toStringList(briefObj.confirmedDeliverables);
+  const deliverableTexts =
+    rawDeliverables.length > 0 ? rawDeliverables : confirmed.map((c) => c.requirement);
+
+  const confirmedDeliverables: BriefReviewDeliverableItem[] = deliverableTexts.map((text, idx) => ({
+    id: `deliv-${idx + 1}`,
+    text,
+    checked: false,
+  }));
+
+  const rawClarify = toStringList(briefObj.itemsToClarify);
+  const itemsToClarify =
+    rawClarify.length > 0 ? rawClarify : unclear.map((u) => `${u.statement} — ${u.issue}`);
+
+  const rawAwaiting = toStringList(briefObj.awaitingClientDetails);
+  const awaitingClientDetails =
+    rawAwaiting.length > 0 ? rawAwaiting : missing.map((m) => m.gap);
+
+  return {
+    clientText: originalClientText,
+    projectTypeDetected: str(obj.projectTypeDetected, 'Software Project'),
+    confirmed,
+    unclear,
+    missing,
+    questions,
+    brief: {
+      projectSummary:
+        str(briefObj.projectSummary) ||
+        'Client request reviewed. Confirmed requirements are listed below alongside open items awaiting client confirmation.',
+      confirmedDeliverables,
+      itemsToClarify,
+      awaitingClientDetails,
+    },
+    validationStats: {
+      confirmedCount: confirmed.length,
+      unclearCount: unclear.length,
+      missingCount: missing.length,
+      downgradedCount,
+    },
+  };
+}
+
+export async function analyzeBriefReviewWithAI(
+  clientRequestText: string
+): Promise<BriefReviewResult> {
+  const ai = getAiClient();
+
+  const systemInstruction = `You are a Principal Software Business Analyst reviewing an informal or vague client project request.
+Return STRICT JSON matching the schema with 100% evidence truthfulness.
+
+CRITICAL CLASSIFICATION & EVIDENCE RULES:
+1. "confirmed": Include ONLY requirements explicitly stated in the client text.
+   - "evidence" MUST be an EXACT, VERBATIM substring copied character-for-character from the client request text (no paraphrasing, no ellipses, no capitalization changes).
+   - If you cannot point to an exact verbatim sentence or phrase from the client text, do NOT put it in "confirmed".
+2. "unclear": Include statements present in the client text that are vague, subjective, buzzword-heavy (e.g. "modern", "fast", "user-friendly", "as soon as possible"), or potentially conflicting.
+   - Copy the relevant exact verbatim phrase from the client text into "evidence".
+   - Set "confidence" strictly to "Medium" or "Low".
+   - Set "riskPriority" to "High", "Medium", or "Low".
+3. "missing": Include essential functional, technical, budget, timeline, compliance, or operational details expected for the detected project type that were completely omitted by the client (e.g., for e-commerce: payment gateways, inventory/catalog size, shipping/tax rules, target launch date, budget, admin panel, user accounts).
+4. "questions": Generate ONE focused, non-repetitive client clarification question per high-risk/missing gap. Order highest risk priority first ("High", then "Medium", then "Low").
+5. "brief":
+   - "projectSummary": A concise 2-3 sentence objective summary grounded strictly in what the client actually asked for (flagging pending gaps without inventing unstated decisions).
+   - "confirmedDeliverables": Short deliverable phrases strictly derived from the "confirmed" items.
+   - "itemsToClarify": Concise list of vague/subjective items needing measurable definition.
+   - "awaitingClientDetails": Concise list of missing decisions needed from the client before scoping/execution.`;
+
+  const prompt = `Review the following client request and return the structured JSON review.
+
+--- CLIENT REQUEST START ---
+${clientRequestText}
+--- CLIENT REQUEST END ---`;
+
+  // Retry once on malformed JSON or invalid schema structure
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const response = await ai.models.generateContent({
+        model: MODEL_NAME,
+        contents: prompt,
+        config: {
+          systemInstruction,
+          responseMimeType: 'application/json',
+          responseSchema: briefReviewResponseSchema,
+        },
+      });
+
+      const rawText = (response.text ?? '').trim();
+      if (!rawText) {
+        throw new Error('AI provider returned an empty response.');
+      }
+
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch {
+        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) {
+          throw new Error('AI provider returned malformed JSON.');
+        }
+        parsed = JSON.parse(jsonMatch[0]);
+      }
+
+      return validateAndNormalizeBriefReview(parsed, clientRequestText);
+    } catch (err) {
+      lastError = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      const isAuthOrConfig = /API_KEY_INVALID|PERMISSION_DENIED|403|401|not configured/i.test(msg);
+      if (isAuthOrConfig || attempt === 2) {
+        const errorToThrow =
+          err instanceof Error
+            ? err
+            : new Error('Unable to parse valid structured brief analysis from AI provider.');
+        if (!isAuthOrConfig) {
+          (errorToThrow as Error & { statusCode?: number }).statusCode = 502;
+        }
+        throw errorToThrow;
+      }
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error('Brief review analysis failed after retry.');
+}
+

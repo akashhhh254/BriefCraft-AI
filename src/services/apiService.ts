@@ -1,5 +1,6 @@
 import type {
   AnalysisData,
+  BriefReviewResult,
   ChatMessage,
   ClientQuestion,
   DocumentCustomizations,
@@ -73,6 +74,17 @@ export async function analyzeProjectRequest(input: ProjectInput): Promise<Analys
   if (!res.ok) throw new Error(await parseErrorResponse(res));
   const data = await res.json();
   return data.analysis;
+}
+
+export async function runBriefReview(clientRequestText: string): Promise<BriefReviewResult> {
+  const res = await fetch('/api/brief-review', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ clientRequestText }),
+  });
+  if (!res.ok) throw new Error(await parseErrorResponse(res));
+  const data = await res.json();
+  return data.review as BriefReviewResult;
 }
 
 export async function reanalyzeProjectRequest(

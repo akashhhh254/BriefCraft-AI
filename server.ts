@@ -5,6 +5,7 @@ import multer from 'multer';
 import mammoth from 'mammoth';
 import { extractText as extractPdfText } from 'unpdf';
 import {
+  analyzeBriefReviewWithAI,
   analyzeProjectWithAI,
   analystChatAI,
   reanalyzeWithAnswersAI,
@@ -116,6 +117,33 @@ app.get('/api/share/:token', (req, res) => {
       updatedAt: project.updatedAt,
     },
   });
+});
+
+// Ephemeral BriefReady 6-step client brief review (no permanent storage)
+app.post('/api/brief-review', async (req, res) => {
+  try {
+    const clientRequestText =
+      typeof req.body?.clientRequestText === 'string' ? req.body.clientRequestText.trim() : '';
+    if (clientRequestText.length < 10) {
+      res.status(400).json({
+        error: 'Please paste a client request of at least 10 characters to review.',
+      });
+      return;
+    }
+    if (clientRequestText.length > 25000) {
+      res.status(400).json({
+        error: 'Client request exceeds the 25,000-character limit.',
+      });
+      return;
+    }
+    const review = await analyzeBriefReviewWithAI(clientRequestText);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ review });
+  } catch (err) {
+    const status = (err as { statusCode?: number }).statusCode || 500;
+    const message = err instanceof Error ? err.message : 'Brief review analysis failed';
+    res.status(status).json({ error: message });
+  }
 });
 
 // AI Analysis Endpoints

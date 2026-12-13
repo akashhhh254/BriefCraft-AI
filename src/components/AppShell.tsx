@@ -5,6 +5,7 @@ import {
   Bot,
   CheckSquare,
   Clock,
+  FileCheck2,
   FileCode2,
   FileSpreadsheet,
   FileText,
@@ -32,6 +33,7 @@ import type { ProjectRecord } from '../types/briefready';
 
 export type WorkspaceRoute =
   | 'landing'
+  | 'brief-review'
   | 'dashboard'
   | 'new-analysis'
   | 'projects'
@@ -77,6 +79,7 @@ const SIDEBAR_GROUPS: NavGroup[] = [
   {
     label: 'WORKSPACE',
     items: [
+      { id: 'brief-review', label: 'Brief Review', icon: FileCheck2 },
       { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
       { id: 'new-analysis', label: 'New Analysis', icon: Plus },
       { id: 'projects', label: 'All Projects', icon: FolderKanban },
@@ -116,6 +119,7 @@ const SIDEBAR_GROUPS: NavGroup[] = [
 
 const ROUTE_TITLES: Record<WorkspaceRoute, string> = {
   landing: 'Product Overview',
+  'brief-review': 'Brief Review & Clarification',
   dashboard: 'Workspace Overview',
   'new-analysis': 'New Project Analysis',
   projects: 'All Projects',
@@ -179,14 +183,14 @@ export function AppShell({
                 aria-current={isActive ? 'page' : undefined}
                 className={`group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors motion-reduce:transition-none cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
+                    ? 'bg-[#0F2942]/10 dark:bg-sky-950/60 text-[#0F2942] dark:text-sky-300'
                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white'
                 } ${sidebarCollapsed && !isMobile ? 'justify-center px-0' : ''}`}
               >
                 <Icon
                   className={`h-4 w-4 shrink-0 ${
                     isActive
-                      ? 'text-indigo-600 dark:text-indigo-400'
+                      ? 'text-[#0F2942] dark:text-sky-400'
                       : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-200'
                   }`}
                 />
@@ -217,13 +221,13 @@ export function AppShell({
           {!sidebarCollapsed && (
             <button
               type="button"
-              onClick={() => handleNavClick('dashboard')}
+              onClick={() => handleNavClick('brief-review')}
               className="flex items-center gap-2 font-display text-sm font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap cursor-pointer"
             >
-              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-indigo-600 text-white text-xs font-bold">
+              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#0F2942] text-white text-xs font-bold">
                 B
               </span>
-              <span>BriefCraft AI</span>
+              <span>BriefReady</span>
             </button>
           )}
           <button
@@ -287,10 +291,10 @@ export function AppShell({
           <aside className="relative z-50 w-72 max-w-[85vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col">
             <div className="flex items-center justify-between h-14 px-4 border-b border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-2 font-display text-sm font-bold text-slate-900 dark:text-white">
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-indigo-600 text-white text-xs font-bold">
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#0F2942] text-white text-xs font-bold">
                   B
                 </span>
-                <span>BriefCraft AI</span>
+                <span>BriefReady</span>
               </div>
               <button
                 type="button"
@@ -331,7 +335,7 @@ export function AppShell({
 
             <div className="flex items-center gap-2 text-sm min-w-0">
               <span className="text-slate-400 dark:text-slate-500 hidden sm:inline whitespace-nowrap">
-                BriefCraft AI
+                BriefReady
               </span>
               <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">/</span>
               <span className="font-semibold text-slate-900 dark:text-white truncate">
@@ -387,10 +391,10 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => handleNavClick('new-analysis')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs sm:text-sm font-medium text-white hover:bg-indigo-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2942] px-3.5 py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#163A5C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
-                <span>New Analysis</span>
+                <span>Full Spec Analysis</span>
               </button>
             )}
           </div>

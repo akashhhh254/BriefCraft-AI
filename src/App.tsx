@@ -36,6 +36,7 @@ import {
 } from './services/apiService';
 import { LandingPage } from './components/LandingPage';
 import { AppShell, type WorkspaceRoute } from './components/AppShell';
+import { BriefReviewView } from './components/BriefReviewView';
 import { DashboardView } from './components/DashboardView';
 import { NewAnalysisView } from './components/NewAnalysisView';
 import { AnalysisResultsView } from './components/AnalysisResultsView';
@@ -69,7 +70,7 @@ export default function App() {
   }, []);
 
   const [activeShareToken, setActiveShareToken] = useState<string | null>(shareTokenFromUrl);
-  const [route, setRoute] = useState<WorkspaceRoute>('dashboard');
+  const [route, setRoute] = useState<WorkspaceRoute>('brief-review');
   const [settings, setSettings] = useState<UserSettings>(() => loadSettings());
   const [projects, setProjects] = useState<ProjectRecord[]>(() => loadLocalProjects());
   const [activities, setActivities] = useState<ActivityEntry[]>(() => loadActivities());
@@ -682,6 +683,8 @@ export default function App() {
         }
         hasUnsavedChanges={hasUnsavedChanges}
       >
+        {route === 'brief-review' && <BriefReviewView onNotify={notify} />}
+
         {route === 'dashboard' && (
           <DashboardView
             projects={projects}

@@ -408,3 +408,73 @@ export function getOrderedSectionsForReport(
   }
   return ordered;
 }
+
+export type BriefReviewConfidence = 'High' | 'Medium' | 'Low';
+export type BriefReviewRiskPriority = 'High' | 'Medium' | 'Low';
+
+export interface BriefReviewConfirmedItem {
+  id: string;
+  requirement: string;
+  evidence: string;
+  confidence: 'High';
+  evidenceVerified: true;
+}
+
+export interface BriefReviewUnclearItem {
+  id: string;
+  statement: string;
+  evidence: string;
+  evidenceVerified: boolean;
+  issue: string;
+  confidence: 'Medium' | 'Low';
+  riskPriority: BriefReviewRiskPriority;
+  downgradedFromConfirmed?: boolean;
+  verificationNote?: string;
+}
+
+export interface BriefReviewMissingItem {
+  id: string;
+  gap: string;
+  reason: string;
+  priority: 'High';
+}
+
+export interface BriefReviewQuestion {
+  id: string;
+  question: string;
+  gapRef: string;
+  riskPriority: BriefReviewRiskPriority;
+  whyNeeded: string;
+}
+
+export interface BriefReviewDeliverableItem {
+  id: string;
+  text: string;
+  checked: boolean;
+}
+
+export interface BriefReviewDocument {
+  projectSummary: string;
+  confirmedDeliverables: BriefReviewDeliverableItem[];
+  itemsToClarify: string[];
+  awaitingClientDetails: string[];
+}
+
+export interface BriefReviewValidationStats {
+  confirmedCount: number;
+  unclearCount: number;
+  missingCount: number;
+  downgradedCount: number;
+}
+
+export interface BriefReviewResult {
+  clientText: string;
+  projectTypeDetected: string;
+  confirmed: BriefReviewConfirmedItem[];
+  unclear: BriefReviewUnclearItem[];
+  missing: BriefReviewMissingItem[];
+  questions: BriefReviewQuestion[];
+  brief: BriefReviewDocument;
+  validationStats: BriefReviewValidationStats;
+}
+
