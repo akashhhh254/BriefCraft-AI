@@ -60,10 +60,10 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onConfirm}
-            className={`px-4 py-2 text-sm font-medium rounded-lg text-white transition-colors whitespace-nowrap shrink-0 ${
+            className={`px-4 py-2 text-sm font-medium rounded-lg text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               destructive
                 ? 'bg-red-600 hover:bg-red-700'
-                : 'bg-blue-700 hover:bg-blue-800'
+                : 'bg-[#0F2942] hover:bg-[#163A5C]'
             }`}
           >
             {confirmLabel}

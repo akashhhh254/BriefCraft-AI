@@ -675,7 +675,7 @@ export function buildReportHtml(params: {
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>${esc(docTitle)} — BriefCraft AI</title>
+  <title>${esc(docTitle)} — BriefReady</title>
   <style>
     ${getFontFacesCss()}
     @page {
@@ -864,7 +864,7 @@ export function buildReportHtml(params: {
   ${
     includeCoverPage
       ? `<div class="cover-page">
-          <div class="brand-mark">BriefCraft AI</div>
+          <div class="brand-mark">BriefReady</div>
           <div>
             <div class="doc-kicker">${esc(reportLabel)}</div>
             <h1 class="cover-title">${esc(docTitle)}</h1>
@@ -882,7 +882,7 @@ export function buildReportHtml(params: {
             </table>
           </div>
           <div class="cover-footer">
-            <span>Generated with BriefCraft AI</span>
+            <span>Generated with BriefReady</span>
             <span>${esc(versionLabel)} · ${esc(dateStr)}</span>
           </div>
         </div>`

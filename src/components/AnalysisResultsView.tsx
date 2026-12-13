@@ -42,7 +42,7 @@ function PriorityText({ value }: { value: Priority | string }) {
       ? 'text-amber-700 dark:text-amber-400'
       : value === 'Low'
       ? 'text-slate-500 dark:text-slate-400'
-      : 'text-indigo-700 dark:text-indigo-400';
+      : 'text-[#0F2942]';
   return <span className={`text-xs font-semibold whitespace-nowrap ${cls}`}>{value}</span>;
 }
 
@@ -220,7 +220,7 @@ export function AnalysisResultsView({
                     </div>
                     <div className="mt-2 h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                       <div
-                        className="h-full bg-indigo-600 dark:bg-indigo-500 rounded-full"
+                        className="h-full bg-[#0F2942] rounded-full"
                         style={{
                           width: `${Math.min(100, Math.round((c.score / Math.max(1, c.maxScore)) * 100))}%`,
                         }}
@@ -412,7 +412,7 @@ export function AnalysisResultsView({
                 <p className="text-xs text-slate-600 dark:text-slate-400">
                   <strong>Ambiguity:</strong> {item.ambiguity}
                 </p>
-                <p className="text-xs text-indigo-700 dark:text-indigo-400">
+                <p className="text-xs text-[#0F2942]">
                   <strong>Clarification needed:</strong> {item.clarificationNeeded}
                 </p>
               </div>
@@ -471,7 +471,7 @@ export function AnalysisResultsView({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono text-xs font-semibold text-indigo-700 dark:text-indigo-400">
+                      <span className="font-mono text-xs font-semibold text-[#0F2942]">
                         {f.code}
                       </span>
                       {isEditing ? (
@@ -605,7 +605,7 @@ export function AnalysisResultsView({
       case 'technicalRecommendations':
         return (
           <div className="space-y-3">
-            <p className="text-xs font-medium text-indigo-700 dark:text-indigo-400">
+            <p className="text-xs font-medium text-[#0F2942]">
               Advisory Recommendations Only — confirm stack choices with client or engineering lead.
             </p>
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -735,7 +735,7 @@ export function AnalysisResultsView({
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {a.apiRequirements.map((api) => (
                   <tr key={api.id}>
-                    <td className="py-3 pr-3 font-mono text-xs font-bold text-indigo-700 dark:text-indigo-400 align-top">
+                    <td className="py-3 pr-3 font-mono text-xs font-bold text-[#0F2942] align-top">
                       {api.method}
                     </td>
                     <td className="py-3 pr-4 font-mono text-xs text-slate-900 dark:text-white align-top">
@@ -819,7 +819,7 @@ export function AnalysisResultsView({
               <button
                 type="button"
                 onClick={onNavigateQuestions}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2942] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#163A5C] cursor-pointer"
               >
                 <MessageSquareMore className="h-3.5 w-3.5" />
                 <span>Open Clarification Assistant</span>
@@ -1028,7 +1028,7 @@ export function AnalysisResultsView({
           <button
             type="button"
             onClick={onNavigateReport}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2942] px-4 py-2 text-xs font-semibold text-white hover:bg-[#163A5C] whitespace-nowrap cursor-pointer"
           >
             <FileText className="h-3.5 w-3.5" />
             <span>Document Studio</span>
@@ -1048,14 +1048,14 @@ export function AnalysisResultsView({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search within analysis..."
               aria-label="Search within analysis"
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pl-8 pr-8 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+              className="w-full rounded-lg border border-slate-200 bg-white pl-8 pr-8 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0F2942]"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -1064,7 +1064,7 @@ export function AnalysisResultsView({
 
           <nav
             aria-label="Analysis sections"
-            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 max-h-[68vh] overflow-y-auto"
+            className="rounded-xl border border-slate-200 bg-white p-2 max-h-[68vh] overflow-y-auto"
           >
             {DEFAULT_SECTION_ORDER.map((key) => {
               const isMatched = matchingSections.has(key);
@@ -1078,8 +1078,8 @@ export function AnalysisResultsView({
                   onClick={() => setActiveSection(key)}
                   className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition-colors cursor-pointer ${
                     active
-                      ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                      ? 'bg-[#0F2942] text-white'
+                      : 'text-slate-600 hover:bg-slate-50'
                   }`}
                 >
                   <span className="truncate">{SECTION_LABELS[key] || key}</span>
@@ -1148,13 +1148,13 @@ export function AnalysisResultsView({
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Readiness Score
               </span>
-              <span className="font-mono text-sm font-bold text-indigo-700 dark:text-indigo-400 tabular-nums">
+              <span className="font-mono text-sm font-bold text-[#0F2942] tabular-nums">
                 {analysis.readinessAssessment.score}/100
               </span>
             </div>
-            <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
               <div
-                className="h-full bg-indigo-600 dark:bg-indigo-500 rounded-full"
+                className="h-full bg-[#0F2942] rounded-full"
                 style={{ width: `${analysis.readinessAssessment.score}%` }}
               />
             </div>
@@ -1284,7 +1284,7 @@ export function AnalysisResultsView({
                 </p>
               </div>
               <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 space-y-4">
-                <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-400">
+                <p className="text-xs font-semibold text-[#0F2942]">
                   After · Structured Final Project Brief
                 </p>
                 <p className="text-sm leading-relaxed text-slate-800 dark:text-slate-200 whitespace-pre-wrap">

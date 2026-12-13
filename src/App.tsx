@@ -70,7 +70,7 @@ export default function App() {
   }, []);
 
   const [activeShareToken, setActiveShareToken] = useState<string | null>(shareTokenFromUrl);
-  const [route, setRoute] = useState<WorkspaceRoute>('brief-review');
+  const [route, setRoute] = useState<WorkspaceRoute>('landing');
   const [settings, setSettings] = useState<UserSettings>(() => loadSettings());
   const [projects, setProjects] = useState<ProjectRecord[]>(() => loadLocalProjects());
   const [activities, setActivities] = useState<ActivityEntry[]>(() => loadActivities());
@@ -112,12 +112,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (settings.theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-    saveSettings(settings);
+    document.documentElement.classList.remove('dark');
+    saveSettings({ ...settings, theme: 'light' });
   }, [settings]);
 
   useEffect(() => {
@@ -605,12 +601,12 @@ export default function App() {
   };
 
   const renderEmptyAnalyzedState = (featureName: string) => (
-    <div className="mx-auto max-w-xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center space-y-4">
-      <FileText className="h-9 w-9 text-indigo-600 dark:text-indigo-400 mx-auto" />
-      <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+    <div className="mx-auto max-w-xl rounded-xl border border-slate-200 bg-white p-10 text-center space-y-4">
+      <FileText className="h-9 w-9 text-[#0F2942] mx-auto" />
+      <h2 className="font-display text-lg font-bold text-slate-900">
         No Analyzed Project Selected
       </h2>
-      <p className="text-sm text-slate-600 dark:text-slate-400">
+      <p className="text-sm text-slate-600">
         Create and analyze a project request first to open {featureName}.
       </p>
       <button
@@ -620,7 +616,7 @@ export default function App() {
           setAnalysisError(null);
           setRoute('new-analysis');
         }}
-        className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 cursor-pointer"
+        className="inline-flex items-center gap-2 rounded-lg bg-[#0F2942] px-4 py-2 text-sm font-semibold text-white hover:bg-[#163A5C] transition-colors cursor-pointer"
       >
         <Sparkles className="h-4 w-4" />
         <span>New Analysis</span>
@@ -641,6 +637,21 @@ export default function App() {
     );
   }
 
+  const handleExportWorkspaceBackup = useCallback(() => {
+    const blob = new Blob([JSON.stringify({ settings, projects }, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `briefready-workspace-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    notify('success', 'Workspace backup JSON exported');
+  }, [settings, projects, notify]);
+
   if (route === 'landing') {
     return (
       <>
@@ -651,6 +662,7 @@ export default function App() {
             setAnalysisError(null);
             setRoute('new-analysis');
           }}
+          onOpenBriefReview={() => setRoute('brief-review')}
           onOpenDashboard={() => setRoute('dashboard')}
           onTryExample={() => {
             setPrefillInput(SAMPLE_PROJECT_INPUTS[0].input);
@@ -677,10 +689,8 @@ export default function App() {
           setActiveProjectId(id);
           setHasUnsavedChanges(false);
         }}
-        theme={settings.theme}
-        onToggleTheme={() =>
-          setSettings((s) => ({ ...s, theme: s.theme === 'dark' ? 'light' : 'dark' }))
-        }
+        userSettings={settings}
+        onExportBackup={handleExportWorkspaceBackup}
         hasUnsavedChanges={hasUnsavedChanges}
       >
         {route === 'brief-review' && <BriefReviewView onNotify={notify} />}
@@ -854,7 +864,6 @@ export default function App() {
 
         {(route === 'settings-preferences' ||
           route === 'settings-language' ||
-          route === 'settings-theme' ||
           route === 'settings-account') && (
           <SettingsView
             settings={settings}
@@ -864,14 +873,12 @@ export default function App() {
             activeSection={
               route === 'settings-language'
                 ? 'language'
-                : route === 'settings-theme'
-                ? 'theme'
                 : route === 'settings-account'
                 ? 'account'
                 : 'preferences'
             }
             onUpdateSettings={(next) => {
-              setSettings(next);
+              setSettings({ ...next, theme: 'light' });
               notify('success', 'Preferences saved');
             }}
             onClearHistory={handleClearHistory}

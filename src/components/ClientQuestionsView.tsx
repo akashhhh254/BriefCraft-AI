@@ -121,7 +121,7 @@ export function ClientQuestionsView({
             type="button"
             disabled={isReanalyzing}
             onClick={() => onReanalyzeWithAnswers(questions)}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60 whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#0F2942] px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#163A5C] disabled:opacity-60 whitespace-nowrap cursor-pointer"
           >
             {isReanalyzing ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -191,7 +191,7 @@ export function ClientQuestionsView({
             <button
               type="button"
               onClick={addCustomQuestion}
-              className="rounded-lg bg-blue-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 cursor-pointer"
+              className="rounded-lg bg-[#0F2942] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#163A5C] cursor-pointer"
             >
               Add Question
             </button>
@@ -271,26 +271,26 @@ export function ClientQuestionsView({
                       type="button"
                       onClick={() => updateOne(q.id, { answered: !q.answered })}
                       aria-label={q.answered ? 'Mark as unanswered' : 'Mark as answered'}
-                      className="mt-0.5 text-slate-400 hover:text-blue-700 dark:hover:text-blue-400 shrink-0 cursor-pointer"
+                      className="mt-0.5 text-slate-400 hover:text-[#0F2942] shrink-0 cursor-pointer"
                     >
                       {q.answered ? (
-                        <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                        <CheckCircle2 className="h-5 w-5 text-emerald-600" />
                       ) : (
                         <Circle className="h-5 w-5" />
                       )}
                     </button>
 
                     <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
                         <span>{q.category}</span>
                         <span aria-hidden="true">·</span>
                         <span
                           className={`font-semibold ${
                             q.priority === 'Critical'
-                              ? 'text-red-700 dark:text-red-400'
+                              ? 'text-red-700'
                               : q.priority === 'High'
-                              ? 'text-amber-700 dark:text-amber-400'
-                              : 'text-blue-700 dark:text-blue-400'
+                              ? 'text-amber-700'
+                              : 'text-[#0F2942]'
                           }`}
                         >
                           {q.priority} Priority
@@ -309,7 +309,7 @@ export function ClientQuestionsView({
                             type="text"
                             value={editDraft}
                             onChange={(e) => setEditDraft(e.target.value)}
-                            className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-sm"
+                            className="flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm"
                           />
                           <button
                             type="button"
@@ -319,7 +319,7 @@ export function ClientQuestionsView({
                               }
                               setEditingId(null);
                             }}
-                            className="rounded-md bg-blue-700 px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
+                            className="rounded-md bg-[#0F2942] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#163A5C] cursor-pointer"
                           >
                             Done
                           </button>
@@ -369,7 +369,7 @@ export function ClientQuestionsView({
                       })
                     }
                     placeholder="Enter client response here..."
-                    className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0F2942]"
                   />
                 </div>
               </div>

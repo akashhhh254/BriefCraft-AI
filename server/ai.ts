@@ -779,7 +779,7 @@ function buildSystemInstruction(language: ProjectInput['language']): string {
       ? 'Output Language Rule: Write natural, clear Hinglish / Bilingual output (conversational English mixed with clear Hindi/Devanagari or Roman Hindi explanations where helpful for Indian stakeholders, keeping technical terms sharp and unambiguous). Keep JSON keys and enum values in exact English schema values.'
       : 'Output Language Rule: Write all prose in crisp, natural, professional English.';
 
-  return `You are a Principal Business Analyst and Software Requirements Engineer for BriefCraft AI (BriefReady).
+  return `You are a Principal Business Analyst and Software Requirements Engineer for BriefReady.
 Your job is to convert unstructured, vague, incomplete, or detailed project requests into rigorous, truthful, structured software requirements documentation.
 
 STRICT ANALYSIS RULES (NON-NEGOTIABLE):
@@ -1013,7 +1013,7 @@ export async function analystChatAI(params: {
     .map((m) => `${m.role === 'user' ? 'User' : 'AI Business Analyst'}: ${m.content}`)
     .join('\n\n');
 
-  const systemInstruction = `You are the AI Business Analyst inside BriefCraft AI, answering questions strictly grounded in the active project's analysis.
+  const systemInstruction = `You are the AI Business Analyst inside BriefReady, answering questions strictly grounded in the active project's analysis.
 Rules:
 1. Reference concrete facts from the project's analysis (confirmed requirements, missing details, risks, technical recommendations, milestones, API endpoints, database entities).
 2. Clearly distinguish confirmed client requirements from recommendations or open gaps. Never fabricate budget, deadlines, or client decisions that were not provided.

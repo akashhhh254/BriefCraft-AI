@@ -943,7 +943,7 @@ export function ReportWorkspaceView({
                     ],
                   })
                 }
-                className="inline-flex items-center gap-1 rounded-md bg-blue-700 px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-md bg-[#0F2942] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#163A5C] cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Row</span>
@@ -1040,7 +1040,7 @@ export function ReportWorkspaceView({
                     ],
                   })
                 }
-                className="inline-flex items-center gap-1 rounded-md bg-blue-700 px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-md bg-[#0F2942] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#163A5C] cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Row</span>
@@ -1124,7 +1124,7 @@ export function ReportWorkspaceView({
                     ],
                   })
                 }
-                className="inline-flex items-center gap-1 rounded-md bg-blue-700 px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-md bg-[#0F2942] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#163A5C] cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Row</span>
@@ -1219,7 +1219,7 @@ export function ReportWorkspaceView({
                     ],
                   })
                 }
-                className="inline-flex items-center gap-1 rounded-md bg-blue-700 px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-md bg-[#0F2942] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#163A5C] cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Phase</span>
@@ -1521,7 +1521,7 @@ export function ReportWorkspaceView({
               type="button"
               disabled={exportingType === 'pdf'}
               onClick={handleExportPdf}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2942] px-4 py-2 text-xs font-semibold text-white hover:bg-[#163A5C] disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
               {exportingType === 'pdf' ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1690,8 +1690,8 @@ export function ReportWorkspaceView({
                     key={key}
                     className={`flex items-center justify-between gap-1 rounded-lg px-2 py-1.5 text-xs ${
                       selectedEditSection === key
-                        ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold'
-                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                        ? 'bg-[#0F2942] text-white font-semibold'
+                        : 'text-slate-600 hover:bg-slate-50'
                     } ${isHidden ? 'opacity-50' : ''}`}
                   >
                     <button
@@ -1779,10 +1779,10 @@ export function ReportWorkspaceView({
                               ? 'text-blue-900'
                               : activeTemplate === 'developer'
                               ? 'text-slate-900 font-mono'
-                              : 'text-indigo-700'
+                              : 'text-[#0F2942]'
                           }`}
                         >
-                          BriefCraft AI
+                          BriefReady
                         </div>
 
                         <div>
@@ -1792,7 +1792,7 @@ export function ReportWorkspaceView({
                                 ? 'text-blue-800'
                                 : activeTemplate === 'developer'
                                 ? 'text-blue-600 font-mono'
-                                : 'text-indigo-600'
+                                : 'text-[#0F2942]'
                             }`}
                           >
                             {reportLabel}
@@ -1869,7 +1869,7 @@ export function ReportWorkspaceView({
                         </div>
 
                         <div className="border-t border-slate-200 pt-3 flex justify-between text-[9pt] text-slate-500">
-                          <span>Generated with BriefCraft AI</span>
+                          <span>Generated with BriefReady</span>
                           <span>
                             {versionLabel} · {dateStr}
                           </span>
@@ -1886,7 +1886,7 @@ export function ReportWorkspaceView({
                               ? 'border-blue-900'
                               : activeTemplate === 'developer'
                               ? 'border-slate-900'
-                              : 'border-indigo-700'
+                              : 'border-[#0F2942]'
                           }`}
                         >
                           Table of Contents
@@ -1936,7 +1936,7 @@ export function ReportWorkspaceView({
                   {/* Running Footer */}
                   {page.kind !== 'cover' && (
                     <div className="flex items-center justify-between text-[8.5pt] text-slate-500 pt-4 mt-8 border-t border-slate-200">
-                      <span>BriefCraft AI Documentation Studio</span>
+                      <span>BriefReady Documentation Studio</span>
                       <span className="font-mono tabular-nums">
                         Page {displayPageNum} of {previewPages.length}
                       </span>

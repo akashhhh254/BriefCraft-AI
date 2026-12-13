@@ -130,7 +130,7 @@ export function ProjectsView({
         <button
           type="button"
           onClick={onNewAnalysis}
-          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-lg bg-[#0F2942] px-4 py-2 text-sm font-semibold text-white hover:bg-[#163A5C] whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus className="h-4 w-4" />
           <span>New Project</span>
@@ -217,7 +217,7 @@ export function ProjectsView({
                           }
                           setRenamingId(null);
                         }}
-                        className="rounded-md bg-blue-700 px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
+                        className="rounded-md bg-[#0F2942] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#163A5C] cursor-pointer"
                       >
                         Save
                       </button>
@@ -234,7 +234,7 @@ export function ProjectsView({
                       <button
                         type="button"
                         onClick={() => onOpenProject(p, 'analysis')}
-                        className="font-display text-base font-semibold text-slate-900 dark:text-white hover:text-blue-700 dark:hover:text-blue-400 truncate cursor-pointer"
+                        className="font-display text-base font-semibold text-slate-900 hover:text-[#0F2942] truncate cursor-pointer"
                       >
                         {title}
                       </button>

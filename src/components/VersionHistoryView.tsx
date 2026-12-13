@@ -118,8 +118,8 @@ export function VersionHistoryView({
                 onClick={() => setBaseIdx(i)}
                 className={`px-2.5 py-1 text-xs rounded-md border cursor-pointer ${
                   baseIdx === i
-                    ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold'
-                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                    ? 'border-[#0F2942] bg-[#0F2942] text-white font-semibold'
+                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                 }`}
               >
                 Base
@@ -129,8 +129,8 @@ export function VersionHistoryView({
                 onClick={() => setTargetIdx(i)}
                 className={`px-2.5 py-1 text-xs rounded-md border cursor-pointer ${
                   targetIdx === i
-                    ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold'
-                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                    ? 'border-[#0F2942] bg-[#0F2942] text-white font-semibold'
+                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                 }`}
               >
                 Compare

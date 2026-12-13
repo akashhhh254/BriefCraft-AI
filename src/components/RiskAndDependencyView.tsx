@@ -38,7 +38,7 @@ function PriorityText({ value }: { value: Priority | string }) {
       ? 'text-amber-700 dark:text-amber-400'
       : value === 'Low'
       ? 'text-slate-500 dark:text-slate-400'
-      : 'text-indigo-700 dark:text-indigo-400';
+      : 'text-[#0F2942]';
   return <span className={`text-xs font-semibold whitespace-nowrap ${cls}`}>{value}</span>;
 }
 
@@ -92,7 +92,7 @@ export function RiskAndDependencyView({
   if (!project || !analysis) {
     return (
       <div className="mx-auto max-w-3xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center space-y-4">
-        <ShieldAlert className="h-9 w-9 text-indigo-600 dark:text-indigo-400 mx-auto" />
+        <ShieldAlert className="h-9 w-9 text-[#0F2942] mx-auto" />
         <h1 className="font-display text-xl font-bold text-slate-900 dark:text-white">
           Project Risk, Scope Creep &amp; Dependency Analysis
         </h1>
@@ -277,8 +277,8 @@ export function RiskAndDependencyView({
                           }}
                           className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                             active
-                              ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
-                              : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                              ? 'border-[#0F2942] bg-[#0F2942] text-white'
+                              : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                           }`}
                         >
                           {dec}
@@ -298,7 +298,7 @@ export function RiskAndDependencyView({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <GitBranch className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <GitBranch className="h-4 w-4 text-[#0F2942]" />
               <span>Interactive Project Dependency Map</span>
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -331,7 +331,7 @@ export function RiskAndDependencyView({
                     markerHeight="6"
                     orient="auto-start-reverse"
                   >
-                    <path d="M 0 1 L 10 5 L 0 9 z" className="fill-indigo-500" />
+                    <path d="M 0 1 L 10 5 L 0 9 z" className="fill-[#0F2942]" />
                   </marker>
                 </defs>
 
@@ -350,8 +350,8 @@ export function RiskAndDependencyView({
                       strokeWidth={highlighted ? 2.2 : 1.3}
                       className={
                         highlighted
-                          ? 'stroke-indigo-600 dark:stroke-indigo-400'
-                          : 'stroke-slate-300 dark:stroke-slate-700'
+                          ? 'stroke-[#0F2942]'
+                          : 'stroke-slate-300'
                       }
                       markerEnd="url(#dep-arrow)"
                     />
@@ -374,8 +374,8 @@ export function RiskAndDependencyView({
                         rx={8}
                         className={
                           selected
-                            ? 'fill-indigo-600 stroke-indigo-700'
-                            : 'fill-white dark:fill-slate-900 stroke-slate-300 dark:stroke-slate-700'
+                            ? 'fill-[#0F2942] stroke-[#0F2942]'
+                            : 'fill-white stroke-slate-300'
                         }
                         strokeWidth={selected ? 2 : 1.2}
                       />
@@ -386,7 +386,7 @@ export function RiskAndDependencyView({
                         className={`text-[11px] font-semibold ${
                           selected
                             ? 'fill-white'
-                            : 'fill-slate-900 dark:fill-slate-100'
+                            : 'fill-slate-900'
                         }`}
                       >
                         {node.module.name.slice(0, 24)}
@@ -396,7 +396,7 @@ export function RiskAndDependencyView({
                         y={node.y + 14}
                         textAnchor="middle"
                         className={`text-[9.5px] ${
-                          selected ? 'fill-indigo-100' : 'fill-slate-500 dark:fill-slate-400'
+                          selected ? 'fill-slate-200' : 'fill-slate-500'
                         }`}
                       >
                         {node.module.keyFeatures.length} features ·{' '}
@@ -409,8 +409,8 @@ export function RiskAndDependencyView({
             </div>
 
             {activeModule && (
-              <div className="lg:col-span-4 rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-3">
-                <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-400">
+              <div className="lg:col-span-4 rounded-lg border border-slate-200 p-4 space-y-3">
+                <p className="text-xs font-semibold text-[#0F2942]">
                   Selected Module
                 </p>
                 <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
@@ -486,7 +486,7 @@ export function RiskAndDependencyView({
             <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
               Milestone Progress Tracker
             </h2>
-            <span className="font-mono text-xs font-semibold tabular-nums text-indigo-700 dark:text-indigo-400">
+            <span className="font-mono text-xs font-semibold tabular-nums text-[#0F2942]">
               {milestonePct}% ({completedMilestones}/{analysis.developmentMilestones.length})
             </span>
           </div>

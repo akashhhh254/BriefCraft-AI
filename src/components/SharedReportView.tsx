@@ -38,26 +38,26 @@ export function SharedReportView({ token, onExitShare }: SharedReportViewProps) 
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <Loader2 className="h-6 w-6 animate-spin text-blue-700" />
+      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
+        <Loader2 className="h-6 w-6 animate-spin text-[#0F2942]" />
       </div>
     );
   }
 
   if (error || !project || !project.analysis) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-6">
-        <div className="max-w-md rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center space-y-4">
-          <h1 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] p-6">
+        <div className="max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center space-y-4">
+          <h1 className="font-display text-lg font-bold text-slate-900">
             Shared report unavailable
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-sm text-slate-600">
             {error || 'This link may have been disabled by the project owner.'}
           </p>
           <button
             type="button"
             onClick={onExitShare}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#0F2942] px-4 py-2 text-sm font-medium text-white hover:bg-[#163A5C] cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Go to BriefReady</span>
@@ -127,7 +127,7 @@ export function SharedReportView({ token, onExitShare }: SharedReportViewProps) 
                 customizations: project.documentCustomizations,
               })
             }
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2942] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#163A5C] cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Download PDF</span>
@@ -142,7 +142,7 @@ export function SharedReportView({ token, onExitShare }: SharedReportViewProps) 
                 customizations: project.documentCustomizations,
               })
             }
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-medium cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium cursor-pointer"
           >
             <span>DOCX</span>
           </button>
@@ -151,7 +151,7 @@ export function SharedReportView({ token, onExitShare }: SharedReportViewProps) 
 
       <main className="mx-auto max-w-4xl my-8 bg-white text-slate-900 border border-slate-200 shadow-sm p-10 space-y-8 a4-print-page">
         <div className="border-b border-slate-200 pb-6">
-          <p className="text-xs font-bold uppercase tracking-wider text-blue-700">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#0F2942]">
             {reportType === 'client' ? 'Client-Ready Project Brief' : 'Developer Technical Specification'}
           </p>
           <h1 className="mt-2 font-display text-3xl font-bold text-slate-950">

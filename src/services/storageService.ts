@@ -15,7 +15,7 @@ const EXPORTS_KEY = 'briefready_exports_v1';
 
 export const DEFAULT_SETTINGS: UserSettings = {
   displayName: 'Product Lead',
-  organization: 'BriefCraft Workspace',
+  organization: 'BriefReady Workspace',
   roleTitle: 'Solutions Architect',
   preferredLanguage: 'English',
   theme: 'light',
@@ -113,7 +113,7 @@ export function loadSettings(): UserSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw), theme: 'light' };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }

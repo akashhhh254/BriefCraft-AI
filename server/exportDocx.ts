@@ -123,7 +123,7 @@ export async function generateReportDocxBuffer(params: {
     makeTableWithTheme(headers, rows, headerFill, headerTextColor);
 
   const docTitle =
-    customizations?.reportTitleOverride?.trim() || analysis.projectTitle || input.title || 'BriefCraft AI Report';
+    customizations?.reportTitleOverride?.trim() || analysis.projectTitle || input.title || 'BriefReady Report';
   const reportLabel =
     reportType === 'client' ? 'Client-Ready Project Brief' : 'Developer Technical Specification';
   const versionLabel = customizations?.versionLabel?.trim() || 'v1.0';
@@ -140,7 +140,7 @@ export async function generateReportDocxBuffer(params: {
     children.push(
       new Paragraph({
         spacing: { before: 600, after: 120 },
-        children: [new TextRun({ text: 'BriefCraft AI', bold: true, size: 28, color: accentColor })],
+        children: [new TextRun({ text: 'BriefReady', bold: true, size: 28, color: accentColor })],
       }),
       new Paragraph({
         spacing: { after: 160 },

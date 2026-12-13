@@ -155,7 +155,7 @@ export function DashboardView({
           <button
             type="button"
             onClick={onNewAnalysis}
-            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#0F2942] px-4 py-2 text-sm font-semibold text-white hover:bg-[#163A5C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>New Analysis</span>
@@ -191,7 +191,7 @@ export function DashboardView({
 
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Saved Documents</p>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-indigo-700 dark:text-indigo-400">
+          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#0F2942]">
             {stats.savedDocs}
           </p>
           <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
@@ -237,7 +237,7 @@ export function DashboardView({
               {stats.analyzed > 0 && (
                 <div
                   style={{ width: `${(stats.analyzed / stats.total) * 100}%` }}
-                  className="bg-indigo-600"
+                  className="bg-[#0F2942]"
                   title={`Analyzed: ${stats.analyzed}`}
                 />
               )}
@@ -273,7 +273,7 @@ export function DashboardView({
                 className="flex items-center justify-between rounded-md px-2 py-1 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <span className="text-slate-600 dark:text-slate-300">Analyzed</span>
-                <span className="font-mono tabular-nums font-semibold text-indigo-700 dark:text-indigo-400">
+                <span className="font-mono tabular-nums font-semibold text-[#0F2942]">
                   {stats.analyzed}
                 </span>
               </button>
@@ -330,7 +330,7 @@ export function DashboardView({
                               : lvl === 'High'
                               ? 'bg-amber-500'
                               : lvl === 'Medium'
-                              ? 'bg-indigo-600'
+                              ? 'bg-[#0F2942]'
                               : 'bg-slate-400'
                           }`}
                           style={{ width: `${pct}%` }}
@@ -403,13 +403,13 @@ export function DashboardView({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search projects..."
-                  className="w-full sm:w-48 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-9 pr-3 py-1.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full sm:w-48 rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0F2942]"
                 />
               </div>
               <button
                 type="button"
                 onClick={onOpenProjects}
-                className="text-xs font-medium text-indigo-700 dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                className="text-xs font-medium text-[#0F2942] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
                 View all
               </button>
@@ -451,7 +451,7 @@ export function DashboardView({
                   <button
                     type="button"
                     onClick={onNewAnalysis}
-                    className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#0F2942] px-4 py-2 text-sm font-medium text-white hover:bg-[#163A5C] transition-colors cursor-pointer"
                   >
                     <Plus className="h-4 w-4" />
                     <span>Start First Analysis</span>
@@ -482,7 +482,7 @@ export function DashboardView({
                       <button
                         type="button"
                         onClick={() => onOpenProject(project, 'analysis')}
-                        className="text-left font-medium text-sm text-slate-900 dark:text-white hover:text-indigo-700 dark:hover:text-indigo-400 truncate block max-w-full cursor-pointer"
+                        className="text-left font-medium text-sm text-slate-900 hover:text-[#0F2942] truncate block max-w-full cursor-pointer"
                       >
                         {title}
                       </button>
