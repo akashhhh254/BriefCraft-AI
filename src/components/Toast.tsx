@@ -16,35 +16,37 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
 
   return (
     <div
-      className="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"
+      className="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"
       aria-live="polite"
     >
       {toasts.map((t) => (
         <div
           key={t.id}
-          className={`pointer-events-auto flex items-start gap-3 rounded-lg border px-4 py-3 shadow-lg text-sm bg-white text-[#172033] transition-all ${
+          className={`pointer-events-auto flex items-start gap-3 rounded-lg border px-4 py-3 shadow-lg text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 transition-all ${
             t.type === 'success'
-              ? 'border-[#ABEFC6]'
+              ? 'border-emerald-300 dark:border-emerald-800'
               : t.type === 'error'
-              ? 'border-[#FECDCA]'
-              : 'border-[#C7D7FE]'
+              ? 'border-red-300 dark:border-red-800'
+              : 'border-blue-300 dark:border-blue-800'
           }`}
         >
           {t.type === 'success' && (
-            <CheckCircle2 className="h-4 w-4 text-[#067647] shrink-0 mt-0.5" />
+            <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
           )}
           {t.type === 'error' && (
-            <AlertTriangle className="h-4 w-4 text-[#B42318] shrink-0 mt-0.5" />
+            <AlertTriangle className="h-4 w-4 text-red-700 dark:text-red-400 shrink-0 mt-0.5" />
           )}
           {t.type === 'info' && (
-            <Info className="h-4 w-4 text-[#2447A8] shrink-0 mt-0.5" />
+            <Info className="h-4 w-4 text-[#2447A8] dark:text-blue-400 shrink-0 mt-0.5" />
           )}
-          <span className="flex-1 leading-snug font-medium text-[#172033]">{t.message}</span>
+          <span className="flex-1 leading-snug font-medium text-slate-900 dark:text-slate-100">
+            {t.message}
+          </span>
           <button
             type="button"
             onClick={() => onDismiss(t.id)}
             aria-label="Dismiss notification"
-            className="text-[#667085] hover:text-[#172033] shrink-0 cursor-pointer"
+            className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 shrink-0 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>

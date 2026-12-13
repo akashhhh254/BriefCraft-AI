@@ -1,5 +1,9 @@
 import { Download, FileSpreadsheet, FileText, History } from 'lucide-react';
-import type { ExportLogEntry, ProjectRecord } from '../types/briefready';
+import {
+  REPORT_TYPE_META,
+  type ExportLogEntry,
+  type ProjectRecord,
+} from '../types/briefready';
 import { downloadDocxReport, downloadPdfReport } from '../services/apiService';
 
 interface ExportHistoryViewProps {
@@ -42,22 +46,22 @@ export function ExportHistoryView({
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="pb-4 border-b border-[#E4E7EC]">
-        <h1 className="font-display text-2xl font-bold tracking-tight text-[#172033]">
+      <div className="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
           Export History
         </h1>
-        <p className="mt-1 text-sm text-[#475467]">
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
           Audit log of every PDF, DOCX, Markdown, and Print document generated from BriefReady.
         </p>
       </div>
 
       {logs.length === 0 ? (
         <div className="br-card p-12 text-center">
-          <History className="h-9 w-9 text-[#667085] mx-auto" />
-          <p className="mt-3 text-sm font-semibold text-[#172033]">
+          <History className="h-9 w-9 text-slate-400 mx-auto" />
+          <p className="mt-3 text-sm font-semibold text-slate-900 dark:text-white">
             No document exports recorded yet
           </p>
-          <p className="mt-1 text-xs text-[#475467]">
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
             Generate a PDF, DOCX, Markdown, or Print report in Document Studio to see export
             records here.
           </p>
@@ -66,7 +70,7 @@ export function ExportHistoryView({
         <div className="br-card overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="border-b border-[#E4E7EC] bg-[#F7F8FA] text-xs text-[#667085]">
+              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 text-xs text-slate-500 dark:text-slate-400">
                 <th className="py-3 px-4 font-semibold">Project</th>
                 <th className="py-3 px-4 font-semibold">Format</th>
                 <th className="py-3 px-4 font-semibold">Report Mode</th>
@@ -75,20 +79,29 @@ export function ExportHistoryView({
                 <th className="py-3 px-4 font-semibold text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4E7EC]">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
               {logs.map((log) => {
                 const project = projects.find((p) => p.id === log.projectId);
+                const modeLabel =
+                  REPORT_TYPE_META[log.reportType]?.shortLabel || log.reportType;
                 return (
-                  <tr key={log.id} className="hover:bg-[#F7F8FA] transition-colors">
-                    <td className="py-3 px-4 font-semibold text-[#172033]">{log.projectTitle}</td>
-                    <td className="py-3 px-4 font-mono text-xs font-semibold text-[#2447A8]">
+                  <tr
+                    key={log.id}
+                    className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                  >
+                    <td className="py-3 px-4 font-semibold text-slate-900 dark:text-slate-100">
+                      {log.projectTitle}
+                    </td>
+                    <td className="py-3 px-4 font-mono text-xs font-semibold text-[#2447A8] dark:text-blue-400">
                       {log.format}
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#475467]">
-                      {log.reportType === 'client' ? 'Client Report' : 'Developer Report'}
+                    <td className="py-3 px-4 text-xs text-slate-600 dark:text-slate-300">
+                      {modeLabel}
                     </td>
-                    <td className="py-3 px-4 text-xs capitalize text-[#475467]">{log.template}</td>
-                    <td className="py-3 px-4 font-mono text-xs tabular-nums text-[#667085]">
+                    <td className="py-3 px-4 text-xs capitalize text-slate-600 dark:text-slate-300">
+                      {log.template}
+                    </td>
+                    <td className="py-3 px-4 font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
                       {new Date(log.timestamp).toLocaleString()}
                     </td>
                     <td className="py-3 px-4 text-right">
@@ -97,7 +110,7 @@ export function ExportHistoryView({
                           <button
                             type="button"
                             onClick={() => onOpenProjectReport(project)}
-                            className="inline-flex items-center gap-1 rounded border border-[#D0D5DD] bg-white px-2 py-1 text-xs font-medium text-[#172033] hover:bg-[#F7F8FA] cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs font-medium text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                           >
                             <FileText className="h-3 w-3" />
                             <span>Studio</span>
@@ -105,7 +118,7 @@ export function ExportHistoryView({
                           <button
                             type="button"
                             onClick={() => handleReExport(log, 'pdf')}
-                            className="inline-flex items-center gap-1 rounded border border-[#D0D5DD] bg-white px-2 py-1 text-xs font-medium text-[#172033] hover:bg-[#F7F8FA] cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs font-medium text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                           >
                             <Download className="h-3 w-3" />
                             <span>PDF</span>
@@ -113,7 +126,7 @@ export function ExportHistoryView({
                           <button
                             type="button"
                             onClick={() => handleReExport(log, 'docx')}
-                            className="inline-flex items-center gap-1 rounded border border-[#D0D5DD] bg-white px-2 py-1 text-xs font-medium text-[#172033] hover:bg-[#F7F8FA] cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs font-medium text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                           >
                             <FileSpreadsheet className="h-3 w-3" />
                             <span>DOCX</span>

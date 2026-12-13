@@ -1,14 +1,86 @@
 // server.ts
 import "dotenv/config";
 import express from "express";
+import rateLimit from "express-rate-limit";
+import fs4 from "fs";
 import path2 from "path";
 import multer from "multer";
 import mammoth from "mammoth";
 import { extractText as extractPdfText } from "unpdf";
+import { getApp, getApps, initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
 
 // server/ai.ts
 import { GoogleGenAI, Type } from "@google/genai";
+import { z } from "zod";
 var MODEL_NAME = "gemini-4-hydrogen";
+var AnalysisJsonEnvelopeSchema = z.object({
+  projectTitle: z.string().optional(),
+  executiveSummary: z.string().optional(),
+  projectOverview: z.string().optional(),
+  problemStatement: z.string().optional(),
+  confirmedRequirements: z.array(z.record(z.string(), z.unknown())).optional(),
+  missingRequirements: z.array(z.record(z.string(), z.unknown())).optional(),
+  ambiguousRequirements: z.array(z.record(z.string(), z.unknown())).optional(),
+  contradictions: z.array(z.record(z.string(), z.unknown())).optional(),
+  scopeCreepItems: z.array(z.record(z.string(), z.unknown())).optional(),
+  assumptions: z.array(z.record(z.string(), z.unknown())).optional(),
+  functionalRequirements: z.array(z.record(z.string(), z.unknown())).optional(),
+  nonFunctionalRequirements: z.array(z.record(z.string(), z.unknown())).optional(),
+  userRoles: z.array(z.record(z.string(), z.unknown())).optional(),
+  technicalRecommendations: z.array(z.record(z.string(), z.unknown())).optional(),
+  coreModules: z.array(z.record(z.string(), z.unknown())).optional(),
+  userWorkflow: z.array(z.record(z.string(), z.unknown())).optional(),
+  databaseRequirements: z.array(z.record(z.string(), z.unknown())).optional(),
+  apiRequirements: z.array(z.record(z.string(), z.unknown())).optional(),
+  securityRequirements: z.array(z.record(z.string(), z.unknown())).optional(),
+  risks: z.array(z.record(z.string(), z.unknown())).optional(),
+  clientQuestions: z.array(z.record(z.string(), z.unknown())).optional(),
+  projectScope: z.record(z.string(), z.unknown()).optional(),
+  acceptanceCriteria: z.array(z.record(z.string(), z.unknown())).optional(),
+  developmentMilestones: z.array(z.record(z.string(), z.unknown())).optional(),
+  finalProjectBrief: z.string().optional(),
+  recommendedNextSteps: z.array(z.unknown()).optional(),
+  readinessAssessment: z.record(z.string(), z.unknown()).optional()
+});
+var BriefReviewJsonEnvelopeSchema = z.object({
+  projectTypeDetected: z.string().min(1),
+  confirmed: z.array(
+    z.object({
+      requirement: z.string(),
+      evidence: z.string()
+    })
+  ),
+  unclear: z.array(
+    z.object({
+      statement: z.string(),
+      evidence: z.string(),
+      issue: z.string(),
+      confidence: z.string(),
+      riskPriority: z.string()
+    })
+  ),
+  missing: z.array(
+    z.object({
+      gap: z.string(),
+      reason: z.string()
+    })
+  ),
+  questions: z.array(
+    z.object({
+      question: z.string(),
+      gapRef: z.string(),
+      riskPriority: z.string(),
+      whyNeeded: z.string()
+    })
+  ),
+  brief: z.object({
+    projectSummary: z.string(),
+    confirmedDeliverables: z.array(z.string()),
+    itemsToClarify: z.array(z.string()),
+    awaitingClientDetails: z.array(z.string())
+  })
+});
 function getAiClient() {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
@@ -95,9 +167,30 @@ var analysisResponseSchema = {
           statementA: { type: Type.STRING },
           statementB: { type: Type.STRING },
           conflictExplanation: { type: Type.STRING },
-          resolutionNeeded: { type: Type.STRING }
+          resolutionNeeded: { type: Type.STRING },
+          suggestedQuestion: { type: Type.STRING }
         },
-        required: ["statementA", "statementB", "conflictExplanation", "resolutionNeeded"]
+        required: [
+          "statementA",
+          "statementB",
+          "conflictExplanation",
+          "resolutionNeeded",
+          "suggestedQuestion"
+        ]
+      }
+    },
+    scopeCreepItems: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING },
+          request: { type: Type.STRING },
+          reasonOutsideScope: { type: Type.STRING },
+          impact: { type: Type.STRING },
+          decision: { type: Type.STRING }
+        },
+        required: ["request", "reasonOutsideScope", "impact", "decision"]
       }
     },
     assumptions: {
@@ -208,6 +301,21 @@ var analysisResponseSchema = {
           relationships: { type: Type.STRING }
         },
         required: ["entity", "attributes", "relationships"]
+      }
+    },
+    apiRequirements: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING },
+          method: { type: Type.STRING },
+          endpoint: { type: Type.STRING },
+          purpose: { type: Type.STRING },
+          authRequired: { type: Type.STRING },
+          payloadSummary: { type: Type.STRING }
+        },
+        required: ["method", "endpoint", "purpose", "authRequired", "payloadSummary"]
       }
     },
     securityRequirements: {
@@ -321,6 +429,7 @@ var analysisResponseSchema = {
     "missingRequirements",
     "ambiguousRequirements",
     "contradictions",
+    "scopeCreepItems",
     "assumptions",
     "functionalRequirements",
     "nonFunctionalRequirements",
@@ -329,6 +438,7 @@ var analysisResponseSchema = {
     "coreModules",
     "userWorkflow",
     "databaseRequirements",
+    "apiRequirements",
     "securityRequirements",
     "risks",
     "clientQuestions",
@@ -368,93 +478,191 @@ function sanitizeRiskCategory(val) {
   if (/op/i.test(s)) return "Operational";
   return "Delivery";
 }
-function computeTransparentReadiness(raw, confirmedCount, missingCount, ambiguousCount, contradictionCount, answeredQuestionsCount, totalQuestionsCount) {
-  const aiCriteria = Array.isArray(raw.readinessAssessment?.criteria) ? raw.readinessAssessment.criteria.map((c) => ({
-    label: String(c?.label ?? "Completeness"),
-    score: Math.max(0, Math.min(Number(c?.maxScore ?? 20), Math.round(Number(c?.score ?? 0)))),
-    maxScore: Math.max(5, Math.round(Number(c?.maxScore ?? 20))),
-    note: String(c?.note ?? "")
-  })).slice(0, 6) : [];
-  if (aiCriteria.length >= 3) {
-    const totalScore = aiCriteria.reduce((acc, c) => acc + c.score, 0);
+function sanitizeHttpMethod(val) {
+  const m = String(val ?? "").toUpperCase().trim();
+  if (m === "GET" || m === "POST" || m === "PUT" || m === "PATCH" || m === "DELETE") return m;
+  return "POST";
+}
+function sanitizeScopeDecision(val) {
+  const s = String(val ?? "").trim();
+  if (s === "In Scope" || s === "Out of Scope" || s === "Needs Approval") return s;
+  if (/out/i.test(s)) return "Out of Scope";
+  if (/in/i.test(s)) return "In Scope";
+  return "Needs Approval";
+}
+function computeTransparentReadiness(raw, confirmedCount, missingCount, ambiguousCount, contradictionCount, techCount, hasBudget, hasTimeline) {
+  const aiCriteria = Array.isArray(raw.readinessAssessment?.criteria) ? raw.readinessAssessment.criteria.map((c) => {
+    const maxScore = Math.max(5, Math.round(Number(c?.maxScore ?? 20)));
+    const score2 = Math.max(0, Math.min(maxScore, Math.round(Number(c?.score ?? 0))));
+    return {
+      label: String(c?.label ?? "Completeness"),
+      score: score2,
+      maxScore,
+      note: String(c?.note ?? "")
+    };
+  }).slice(0, 6) : [];
+  const requiredSixLabels = [
+    "Objective Clarity",
+    "Requirement Completeness",
+    "Scope Clarity",
+    "Deadline Clarity",
+    "Budget Clarity",
+    "Technical Clarity"
+  ];
+  if (aiCriteria.length >= 6) {
+    const totalScore2 = aiCriteria.reduce((acc, c) => acc + c.score, 0);
     const totalMax = aiCriteria.reduce((acc, c) => acc + c.maxScore, 0);
-    const normalized = totalMax > 0 ? Math.max(0, Math.min(100, Math.round(totalScore / totalMax * 100))) : 0;
+    const normalized = totalMax > 0 ? Math.max(5, Math.min(100, Math.round(totalScore2 / totalMax * 100))) : 0;
     const level2 = normalized >= 80 ? "Development Ready" : normalized >= 60 ? "Ready for Scoping" : normalized >= 35 ? "Needs Clarification" : "Early Concept";
     return {
       score: normalized,
       level: level2,
-      explanation: String(raw.readinessAssessment?.explanation ?? "").trim() || `Calculated from ${aiCriteria.length} completeness dimensions based on ${confirmedCount} confirmed items, ${missingCount} gaps, and ${ambiguousCount} ambiguities.`,
+      explanation: String(raw.readinessAssessment?.explanation ?? "").trim() || `Calculated across 6 specification clarity dimensions (${requiredSixLabels.join(", ")}). Reflects documentation completeness\u2014not a guarantee of project success.`,
       criteria: aiCriteria
     };
   }
-  const reqClarity = Math.max(0, Math.min(25, confirmedCount * 4 - ambiguousCount * 2));
-  const scopeDef = Math.max(0, Math.min(25, 25 - missingCount * 3));
-  const questionResolution = totalQuestionsCount > 0 ? Math.round(answeredQuestionsCount / totalQuestionsCount * 25) : 15;
-  const consistency = Math.max(0, 25 - contradictionCount * 8);
-  const score = Math.max(5, Math.min(100, reqClarity + scopeDef + questionResolution + consistency));
+  const objectiveClarity = Math.max(3, Math.min(20, confirmedCount > 0 ? 12 + Math.min(8, confirmedCount * 2) : 5));
+  const reqCompleteness = Math.max(2, Math.min(20, confirmedCount * 3 - Math.min(8, missingCount)));
+  const scopeClarity = Math.max(2, Math.min(20, 18 - ambiguousCount * 2 - contradictionCount * 4));
+  const deadlineClarity = hasTimeline ? 13 : 3;
+  const budgetClarity = hasBudget ? 13 : 3;
+  const technicalClarity = Math.max(2, Math.min(10, techCount * 2));
+  const criteria = [
+    {
+      label: "Objective Clarity",
+      score: objectiveClarity,
+      maxScore: 20,
+      note: "Derived from stated problem statement, domain, and target users"
+    },
+    {
+      label: "Requirement Completeness",
+      score: reqCompleteness,
+      maxScore: 20,
+      note: `${confirmedCount} verified confirmed items vs ${missingCount} missing gaps`
+    },
+    {
+      label: "Scope Clarity",
+      score: scopeClarity,
+      maxScore: 20,
+      note: `${ambiguousCount} ambiguities and ${contradictionCount} contradictions detected`
+    },
+    {
+      label: "Deadline Clarity",
+      score: deadlineClarity,
+      maxScore: 15,
+      note: hasTimeline ? "Target timeline or launch window specified" : "Not mentioned in the original request"
+    },
+    {
+      label: "Budget Clarity",
+      score: budgetClarity,
+      maxScore: 15,
+      note: hasBudget ? "Budget parameters stated in brief" : "Not mentioned in the original request"
+    },
+    {
+      label: "Technical Clarity",
+      score: technicalClarity,
+      maxScore: 10,
+      note: `${techCount} architecture layers mapped`
+    }
+  ];
+  const totalScore = criteria.reduce((sum, c) => sum + c.score, 0);
+  const score = Math.max(5, Math.min(100, totalScore));
   const level = score >= 80 ? "Development Ready" : score >= 60 ? "Ready for Scoping" : score >= 35 ? "Needs Clarification" : "Early Concept";
   return {
     score,
     level,
-    explanation: `Transparent score derived from confirmed requirement density (${confirmedCount}), unresolved missing details (${missingCount}), ambiguities (${ambiguousCount}), contradictions (${contradictionCount}), and answered client questions (${answeredQuestionsCount}/${totalQuestionsCount}).`,
-    criteria: [
-      {
-        label: "Requirement Clarity",
-        score: reqClarity,
-        maxScore: 25,
-        note: `${confirmedCount} confirmed vs ${ambiguousCount} ambiguous statements`
-      },
-      {
-        label: "Specification Completeness",
-        score: scopeDef,
-        maxScore: 25,
-        note: `${missingCount} critical/high missing details identified`
-      },
-      {
-        label: "Clarification Resolution",
-        score: questionResolution,
-        maxScore: 25,
-        note: `${answeredQuestionsCount} of ${totalQuestionsCount} client questions answered`
-      },
-      {
-        label: "Internal Consistency",
-        score: consistency,
-        maxScore: 25,
-        note: `${contradictionCount} contradiction(s) detected`
-      }
-    ]
+    explanation: "Transparent 6-dimension specification readiness assessment across Objective Clarity, Requirement Completeness, Scope Clarity, Deadline Clarity, Budget Clarity, and Technical Clarity. Measures brief readiness only\u2014not an objective guarantee of project success.",
+    criteria
   };
 }
-function normalizeAnalysisData(raw, fallbackTitle) {
+function normalizeAnalysisData(raw, fallbackTitle, sourceCorpus, inputMeta) {
   const obj = typeof raw === "object" && raw !== null ? raw : {};
   const arr = (v) => Array.isArray(v) ? v : [];
   const str = (v, fb = "") => typeof v === "string" && v.trim() ? v.trim() : fb;
-  const confirmedRequirements = arr(obj.confirmedRequirements).map((item, i) => ({
-    id: str(item?.id, `cr-${i + 1}`),
-    title: str(item?.title, `Requirement ${i + 1}`),
-    description: str(item?.description),
-    priority: sanitizePriority(item?.priority),
-    evidence: str(item?.evidence, "Explicitly stated in project input")
-  }));
-  const missingRequirements = arr(obj.missingRequirements).map((item, i) => ({
-    id: str(item?.id, `mr-${i + 1}`),
-    detail: str(item?.detail),
-    reason: str(item?.reason),
-    importance: sanitizePriority(item?.importance)
-  }));
-  const ambiguousRequirements = arr(obj.ambiguousRequirements).map((item, i) => ({
-    id: str(item?.id, `ar-${i + 1}`),
-    statement: str(item?.statement),
-    ambiguity: str(item?.ambiguity),
-    clarificationNeeded: str(item?.clarificationNeeded),
-    priority: sanitizePriority(item?.priority)
-  }));
+  const normalizedCorpus = (sourceCorpus ?? "").trim();
+  const hasCorpusForVerification = normalizedCorpus.length > 0;
+  const confirmedRequirements = [];
+  const downgradedAmbiguous = [];
+  arr(obj.confirmedRequirements).forEach((item, i) => {
+    const title = str(item?.title, `Requirement ${i + 1}`);
+    const description = str(item?.description);
+    const rawEvidence = str(item?.evidence);
+    const priority = sanitizePriority(item?.priority);
+    const isVerified = hasCorpusForVerification ? rawEvidence.length > 0 && normalizedCorpus.includes(rawEvidence) : Boolean(rawEvidence);
+    if (!hasCorpusForVerification || isVerified) {
+      confirmedRequirements.push({
+        id: str(item?.id, `cr-${i + 1}`),
+        title,
+        description,
+        priority,
+        evidence: rawEvidence || "Explicitly stated in project input",
+        evidenceVerified: true,
+        confidence: "High",
+        status: item?.status || "Confirmed",
+        originalClassification: "Confirmed"
+      });
+    } else {
+      downgradedAmbiguous.push({
+        id: str(item?.id, `ar-dg-${i + 1}`),
+        statement: `${title}${description ? ` \u2014 ${description}` : ""}`,
+        evidence: rawEvidence,
+        evidenceVerified: false,
+        downgradedFromConfirmed: true,
+        confidence: "Low",
+        verificationNote: "Downgraded from Confirmed: quoted evidence could not be verified verbatim in the client request.",
+        ambiguity: "Quoted source sentence did not match verbatim in the submitted project text.",
+        clarificationNeeded: "Confirm with the client whether this requirement is explicitly requested for Phase 1.",
+        priority,
+        originalClassification: "Unclear"
+      });
+    }
+  });
+  const missingRequirements = arr(obj.missingRequirements).map(
+    (item, i) => ({
+      id: str(item?.id, `mr-${i + 1}`),
+      detail: str(item?.detail),
+      reason: str(item?.reason, "Not mentioned in the original request."),
+      importance: sanitizePriority(item?.importance),
+      notMentionedLabel: "Not mentioned in the original request.",
+      originalClassification: "Missing"
+    })
+  );
+  const rawAmbiguous = arr(obj.ambiguousRequirements).map(
+    (item, i) => {
+      const statement = str(item?.statement);
+      const rawEvidence = str(item?.evidence);
+      const evidenceVerified = hasCorpusForVerification ? rawEvidence.length > 0 && normalizedCorpus.includes(rawEvidence) : false;
+      return {
+        id: str(item?.id, `ar-${i + 1}`),
+        statement,
+        evidence: rawEvidence,
+        evidenceVerified,
+        confidence: evidenceVerified ? "Medium" : "Low",
+        ambiguity: str(item?.ambiguity),
+        clarificationNeeded: str(item?.clarificationNeeded),
+        priority: sanitizePriority(item?.priority),
+        originalClassification: "Unclear"
+      };
+    }
+  );
+  const ambiguousRequirements = [...downgradedAmbiguous, ...rawAmbiguous];
   const contradictions = arr(obj.contradictions).map((item, i) => ({
     id: str(item?.id, `ct-${i + 1}`),
     statementA: str(item?.statementA),
     statementB: str(item?.statementB),
     conflictExplanation: str(item?.conflictExplanation),
-    resolutionNeeded: str(item?.resolutionNeeded)
+    resolutionNeeded: str(item?.resolutionNeeded),
+    suggestedQuestion: str(
+      item?.suggestedQuestion,
+      str(item?.resolutionNeeded, "Which statement reflects the intended Phase 1 requirement?")
+    )
+  }));
+  const scopeCreepItems = arr(obj.scopeCreepItems).map((item, i) => ({
+    id: str(item?.id, `sc-${i + 1}`),
+    request: str(item?.request),
+    reasonOutsideScope: str(item?.reasonOutsideScope),
+    impact: sanitizePriority(item?.impact),
+    decision: sanitizeScopeDecision(item?.decision)
   }));
   const assumptions = arr(obj.assumptions).map((item, i) => ({
     id: str(item?.id, `as-${i + 1}`),
@@ -462,34 +670,41 @@ function normalizeAnalysisData(raw, fallbackTitle) {
     rationale: str(item?.rationale),
     riskIfWrong: str(item?.riskIfWrong)
   }));
-  const functionalRequirements = arr(obj.functionalRequirements).map((item, i) => ({
-    id: str(item?.id, `fr-${i + 1}`),
-    code: str(item?.code, `FR-${String(i + 1).padStart(2, "0")}`),
-    title: str(item?.title, `Functional Requirement ${i + 1}`),
-    description: str(item?.description),
-    priority: sanitizePriority(item?.priority),
-    dependencies: arr(item?.dependencies).map((d) => String(d))
-  }));
-  const nonFunctionalRequirements = arr(obj.nonFunctionalRequirements).map((item, i) => ({
-    id: str(item?.id, `nfr-${i + 1}`),
-    category: str(item?.category, "Reliability"),
-    requirement: str(item?.requirement),
-    targetMetric: str(item?.targetMetric, "To be defined with client"),
-    priority: sanitizePriority(item?.priority)
-  }));
+  const functionalRequirements = arr(obj.functionalRequirements).map(
+    (item, i) => ({
+      id: str(item?.id, `fr-${i + 1}`),
+      code: str(item?.code, `FR-${String(i + 1).padStart(2, "0")}`),
+      title: str(item?.title, `Functional Requirement ${i + 1}`),
+      description: str(item?.description),
+      priority: sanitizePriority(item?.priority),
+      dependencies: arr(item?.dependencies).map((d) => String(d)),
+      status: item?.status || "Planned"
+    })
+  );
+  const nonFunctionalRequirements = arr(obj.nonFunctionalRequirements).map(
+    (item, i) => ({
+      id: str(item?.id, `nfr-${i + 1}`),
+      category: str(item?.category, "Reliability"),
+      requirement: str(item?.requirement),
+      targetMetric: str(item?.targetMetric, "To be defined with client"),
+      priority: sanitizePriority(item?.priority)
+    })
+  );
   const userRoles = arr(obj.userRoles).map((item, i) => ({
     id: str(item?.id, `ur-${i + 1}`),
     role: str(item?.role, `Role ${i + 1}`),
     responsibilities: str(item?.responsibilities),
     permissions: str(item?.permissions)
   }));
-  const technicalRecommendations = arr(obj.technicalRecommendations).map((item, i) => ({
-    id: str(item?.id, `tr-${i + 1}`),
-    layer: str(item?.layer, "Architecture"),
-    recommendation: str(item?.recommendation),
-    rationale: str(item?.rationale),
-    isRecommendationOnly: true
-  }));
+  const technicalRecommendations = arr(obj.technicalRecommendations).map(
+    (item, i) => ({
+      id: str(item?.id, `tr-${i + 1}`),
+      layer: str(item?.layer, "Architecture"),
+      recommendation: str(item?.recommendation),
+      rationale: str(item?.rationale),
+      isRecommendationOnly: true
+    })
+  );
   const coreModules = arr(obj.coreModules).map((item, i) => ({
     id: str(item?.id, `cm-${i + 1}`),
     name: str(item?.name, `Module ${i + 1}`),
@@ -504,18 +719,30 @@ function normalizeAnalysisData(raw, fallbackTitle) {
     action: str(item?.action),
     outcome: str(item?.outcome)
   }));
-  const databaseRequirements = arr(obj.databaseRequirements).map((item, i) => ({
-    id: str(item?.id, `db-${i + 1}`),
-    entity: str(item?.entity, `Entity ${i + 1}`),
-    attributes: arr(item?.attributes).map((a) => String(a)),
-    relationships: str(item?.relationships)
+  const databaseRequirements = arr(obj.databaseRequirements).map(
+    (item, i) => ({
+      id: str(item?.id, `db-${i + 1}`),
+      entity: str(item?.entity, `Entity ${i + 1}`),
+      attributes: arr(item?.attributes).map((a) => String(a)),
+      relationships: str(item?.relationships)
+    })
+  );
+  const apiRequirements = arr(obj.apiRequirements).map((item, i) => ({
+    id: str(item?.id, `api-${i + 1}`),
+    method: sanitizeHttpMethod(item?.method),
+    endpoint: str(item?.endpoint, `/api/v1/resource-${i + 1}`),
+    purpose: str(item?.purpose),
+    authRequired: str(item?.authRequired, "Authenticated User"),
+    payloadSummary: str(item?.payloadSummary, "JSON request/response")
   }));
-  const securityRequirements = arr(obj.securityRequirements).map((item, i) => ({
-    id: str(item?.id, `sec-${i + 1}`),
-    area: str(item?.area, "Data Protection"),
-    requirement: str(item?.requirement),
-    priority: sanitizePriority(item?.priority)
-  }));
+  const securityRequirements = arr(obj.securityRequirements).map(
+    (item, i) => ({
+      id: str(item?.id, `sec-${i + 1}`),
+      area: str(item?.area, "Data Protection"),
+      requirement: str(item?.requirement),
+      priority: sanitizePriority(item?.priority)
+    })
+  );
   const risks = arr(obj.risks).map((item, i) => ({
     id: str(item?.id, `rk-${i + 1}`),
     category: sanitizeRiskCategory(item?.category),
@@ -523,16 +750,18 @@ function normalizeAnalysisData(raw, fallbackTitle) {
     impact: sanitizePriority(item?.impact),
     mitigation: str(item?.mitigation)
   }));
-  const clientQuestions = arr(obj.clientQuestions).map((item, i) => ({
-    id: str(item?.id, `cq-${i + 1}`),
-    question: str(item?.question),
-    category: sanitizeCategory(item?.category),
-    reason: str(item?.reason),
-    priority: sanitizePriority(item?.priority),
-    answered: Boolean(item?.answered),
-    answer: str(item?.answer),
-    isCustom: Boolean(item?.isCustom)
-  }));
+  const clientQuestions = arr(obj.clientQuestions).map(
+    (item, i) => ({
+      id: str(item?.id, `cq-${i + 1}`),
+      question: str(item?.question),
+      category: sanitizeCategory(item?.category),
+      reason: str(item?.reason),
+      priority: sanitizePriority(item?.priority),
+      answered: Boolean(item?.answered),
+      answer: str(item?.answer),
+      isCustom: Boolean(item?.isCustom)
+    })
+  );
   const scopeObj = typeof obj.projectScope === "object" && obj.projectScope !== null ? obj.projectScope : {};
   const projectScope = {
     inScope: arr(scopeObj.inScope).map((s) => String(s)),
@@ -545,22 +774,27 @@ function normalizeAnalysisData(raw, fallbackTitle) {
     criterion: str(item?.criterion),
     verificationMethod: str(item?.verificationMethod)
   }));
-  const developmentMilestones = arr(obj.developmentMilestones).map((item, i) => ({
-    id: str(item?.id, `dm-${i + 1}`),
-    phase: str(item?.phase, `Phase ${i + 1}`),
-    deliverables: arr(item?.deliverables).map((d) => String(d)),
-    dependencies: str(item?.dependencies, "None"),
-    durationEstimate: str(item?.durationEstimate, "To be estimated after scoping")
-  }));
-  const answeredCount = clientQuestions.filter((q) => q.answered && q.answer.trim().length > 0).length;
+  const developmentMilestones = arr(obj.developmentMilestones).map(
+    (item, i) => ({
+      id: str(item?.id, `dm-${i + 1}`),
+      phase: str(item?.phase, `Phase ${i + 1}`),
+      deliverables: arr(item?.deliverables).map((d) => String(d)),
+      dependencies: str(item?.dependencies, "None"),
+      durationEstimate: str(item?.durationEstimate, "To be estimated after scoping"),
+      status: item?.status || "Planned"
+    })
+  );
+  const hasBudget = Boolean(inputMeta?.budget?.trim()) || /\b(\$|usd|inr|rs\.?|budget|cost)\b/i.test(normalizedCorpus);
+  const hasTimeline = Boolean(inputMeta?.timeline?.trim()) || /\b(week|month|day|deadline|launch by|q[1-4])\b/i.test(normalizedCorpus);
   const readinessAssessment = computeTransparentReadiness(
     obj,
     confirmedRequirements.length,
     missingRequirements.length,
     ambiguousRequirements.length,
     contradictions.length,
-    answeredCount,
-    clientQuestions.length
+    technicalRecommendations.length,
+    hasBudget,
+    hasTimeline
   );
   return {
     projectTitle: str(obj.projectTitle, fallbackTitle || "Untitled Project Brief"),
@@ -571,6 +805,7 @@ function normalizeAnalysisData(raw, fallbackTitle) {
     missingRequirements,
     ambiguousRequirements,
     contradictions,
+    scopeCreepItems,
     assumptions,
     functionalRequirements,
     nonFunctionalRequirements,
@@ -579,6 +814,7 @@ function normalizeAnalysisData(raw, fallbackTitle) {
     coreModules,
     userWorkflow,
     databaseRequirements,
+    apiRequirements,
     securityRequirements,
     risks,
     clientQuestions,
@@ -591,30 +827,30 @@ function normalizeAnalysisData(raw, fallbackTitle) {
   };
 }
 function buildSystemInstruction(language) {
-  const langRule = language === "Hindi" ? "Output Language Rule: Write ALL human-readable prose, titles, descriptions, reasons, questions, mitigations, deliverables, and finalProjectBrief in clear, professional Hindi (Devanagari script). Keep common industry technical terms (e.g., API, JWT, OAuth, PostgreSQL, React, UI/UX, SLA) in clean readable form where appropriate. Keep JSON keys and enum fields (priority, category, risk category, readiness level) in exact English schema values." : language === "Bilingual" ? "Output Language Rule: Write clear English paired with concise Hindi (Devanagari) summaries for key client-facing fields (executiveSummary, projectOverview, clientQuestions, finalProjectBrief). Keep JSON keys and enum values in exact English schema values." : "Output Language Rule: Write all prose in crisp, natural, professional English.";
+  const langRule = language === "Hindi" ? "Output Language Rule: Write ALL human-readable prose, titles, descriptions, reasons, questions, mitigations, deliverables, and finalProjectBrief in clear, professional Hindi (Devanagari script). Keep industry technical terms (API, JWT, REST, SQL, UI/UX) readable. Keep JSON keys and enum fields in exact English schema values." : language === "Hinglish" || language === "Bilingual" ? "Output Language Rule: Write natural, clear Hinglish / Bilingual output (conversational English mixed with clear Hindi/Devanagari or Roman Hindi explanations where helpful for Indian stakeholders, keeping technical terms sharp and unambiguous). Keep JSON keys and enum values in exact English schema values." : "Output Language Rule: Write all prose in crisp, natural, professional English.";
   return `You are a Principal Business Analyst and Software Requirements Engineer for BriefReady.
 Your job is to convert unstructured, vague, incomplete, or detailed project requests into rigorous, truthful, structured software requirements documentation.
 
 STRICT ANALYSIS RULES (NON-NEGOTIABLE):
-1. Evidence-First Truthfulness: Extract ONLY explicitly stated facts into "confirmedRequirements", quoting or referencing the exact input in "evidence". Never treat assumptions or recommendations as confirmed client decisions.
-2. Never Fabricate Missing Decisions: If budget, deadline, team size, tech stack, payment gateway, compliance rules, or hosting were NOT provided by the client, do NOT invent them. Record those gaps in "missingRequirements" and generate targeted questions in "clientQuestions".
+1. Evidence-First Truthfulness: Extract ONLY explicitly stated facts into "confirmedRequirements". The "evidence" field MUST be an EXACT, VERBATIM substring copied character-for-character from the submitted project text (no paraphrasing, no ellipses). Never treat assumptions or technical recommendations as confirmed client decisions.
+2. Never Fabricate Missing Decisions: If budget, deadline, team size, tech stack, payment gateway, compliance rules, or hosting were NOT provided by the client, do NOT invent them. Record those gaps in "missingRequirements" (explicitly noting "Not mentioned in the original request." in the reason when absent) and generate targeted questions in "clientQuestions".
 3. Separate Missing vs. Ambiguous:
    - "missingRequirements": Necessary details completely absent from the input.
-   - "ambiguousRequirements": Statements present in the input that can be interpreted in multiple ways (e.g., "fast", "user-friendly", "modern admin panel", "secure").
-4. Contradiction Detection: Check carefully for conflicting statements (e.g., "zero budget / free MVP" paired with "custom native iOS + Android + AI video pipeline in 2 weeks", or "no login required" paired with "personalized user dashboard and saved history"). If contradictions exist, explain them clearly in "contradictions". If none exist, return an empty array [].
-5. Assumptions Must Be Isolated: Put reasonable working assumptions in "assumptions" with rationale and riskIfWrong.
-6. Technical Recommendations Labelled Clearly: All entries in "technicalRecommendations" MUST set "isRecommendationOnly": true and explain WHY each stack/integration choice fits, rather than claiming the client chose it.
-7. Smart Question Discipline: Only ask useful, specific questions in "clientQuestions". If the user already explicitly specified a detail (e.g., already gave budget, timeline, auth method, or tech stack), do NOT ask redundant questions about those already-specified items. Group each question into one of the exact allowed categories: Business Requirements, Design and UI/UX, Technical Requirements, Budget, Timeline, Security, Integrations, Deployment.
-8. Short or Ultra-Vague Inputs: If the request is extremely short (e.g., "Build a website for my shop"), keep "confirmedRequirements" strictly limited to what was stated, clearly explain what is missing, score "readinessAssessment" low (e.g., 10-30), and prioritize critical discovery questions.
-9. Priority & Dependency Rigor: Assign accurate priority ("Critical", "High", "Medium", "Low") and identify dependencies in functionalRequirements, coreModules, and developmentMilestones.
-10. Transparent Readiness Assessment: Score 4 criteria totaling 100 points:
-    - Requirement Clarity (max 25)
-    - Specification Completeness (max 25)
-    - Clarification Resolution (max 25)
-    - Internal Consistency (max 25)
-    Provide honest, evidence-backed notes and an explanation that this measures specification readiness, not a guarantee of project success.
-11. Meaningful Content Only: Do not pad sections with generic filler. Every bullet and row must directly relate to the submitted project.
-12. ${langRule}`;
+   - "ambiguousRequirements": Statements present in the input that are vague, subjective ("fast", "modern", "good", "user-friendly"), or interpretable in multiple ways.
+4. Contradiction Detector: Check carefully for conflicting statements and populate "contradictions" with statementA, statementB, conflictExplanation, resolutionNeeded, and suggestedQuestion. Return [] if none exist.
+5. Scope Creep Detector: Identify nice-to-have, late-phase, or implied requests that sit outside a focused Phase 1 MVP / agreed core scope and populate "scopeCreepItems" with decision set to "Needs Approval" or "Out of Scope" (or "In Scope" if explicitly required for core launch).
+6. API & Database Design: Generate realistic "apiRequirements" (method, endpoint, purpose, authRequired, payloadSummary) and "databaseRequirements" aligned to the functional modules.
+7. Module Dependencies: In "coreModules", ensure "dependencies" lists exact names of other modules in "coreModules" where a dependency exists so a dependency graph can be plotted cleanly.
+8. Technical Recommendations Labelled Clearly: All entries in "technicalRecommendations" MUST set "isRecommendationOnly": true.
+9. Transparent 6-Criteria Readiness Assessment: Score exactly 6 criteria totaling 100 maxScore:
+   - "Objective Clarity" (maxScore: 20)
+   - "Requirement Completeness" (maxScore: 20)
+   - "Scope Clarity" (maxScore: 20)
+   - "Deadline Clarity" (maxScore: 15)
+   - "Budget Clarity" (maxScore: 15)
+   - "Technical Clarity" (maxScore: 10)
+   Explain clearly that this measures brief readiness, not a guarantee of project success.
+10. ${langRule}`;
 }
 async function callGeminiWithRetry(fn, maxAttempts = 3) {
   let lastError;
@@ -639,6 +875,7 @@ async function analyzeProjectWithAI(input) {
 
 Project Title (user-supplied): ${input.title || "(Not specified)"}
 Project Category: ${input.category || "(Not specified)"}
+Project Template Context: ${input.templatePreset || "Standard"}
 Preferred Analysis Language: ${input.language}
 Industry: ${input.industry || "(Not specified)"}
 Target Audience: ${input.targetAudience || "(Not specified)"}
@@ -673,37 +910,36 @@ ${input.description}
       }
       parsed = JSON.parse(jsonMatch[0]);
     }
-    return normalizeAnalysisData(parsed, input.title);
+    const validated = AnalysisJsonEnvelopeSchema.parse(parsed);
+    const sourceCorpus = [
+      input.description,
+      input.budget,
+      input.timeline,
+      input.additionalContext,
+      input.targetAudience,
+      input.industry
+    ].filter(Boolean).join("\n");
+    return normalizeAnalysisData(validated, input.title, sourceCorpus, input);
   });
 }
 async function reanalyzeWithAnswersAI(input, previousAnalysis, questions) {
   const ai = getAiClient();
   const answered = questions.filter((q) => q.answered && q.answer.trim().length > 0);
   const unanswered = questions.filter((q) => !q.answered || q.answer.trim().length === 0);
+  const answersText = answered.map((q, i) => `${i + 1}. [${q.category}] Q: ${q.question}
+   Client Answer: ${q.answer}`).join("\n");
   const prompt = `Re-analyze and update the project documentation while preserving the original project request AND incorporating the client's clarification answers below.
-
-CRITICAL RULES FOR RE-ANALYSIS:
-1. Preserve all confirmed requirements from the original request.
-2. Promote facts explicitly confirmed in the Client Answers into "confirmedRequirements" (citing "Client Answer: <question>" as evidence) and remove resolved items from "missingRequirements" / "ambiguousRequirements".
-3. Do NOT convert unanswered questions or unconfirmed guesses into confirmed requirements.
-4. Preserve answered questions in "clientQuestions" (keeping their answers) and keep or refine remaining open questions from the unanswered list only if still needed.
-5. Update "projectScope", "functionalRequirements", "developmentMilestones", "readinessAssessment", and "finalProjectBrief" to reflect the newly clarified facts.
 
 Original Project Title: ${input.title || previousAnalysis.projectTitle}
 Category: ${input.category}
 Language: ${input.language}
-Industry: ${input.industry || "(Not specified)"}
-Target Audience: ${input.targetAudience || "(Not specified)"}
-Budget: ${input.budget || "(Not specified)"}
-Timeline: ${input.timeline || "(Not specified)"}
 
 --- ORIGINAL PROJECT REQUEST ---
 ${input.description}
 --- END ORIGINAL REQUEST ---
 
 --- CLIENT CLARIFICATION ANSWERS (${answered.length} answered) ---
-${answered.length > 0 ? answered.map((q, i) => `${i + 1}. [${q.category}] Q: ${q.question}
-   Client Answer: ${q.answer}`).join("\n") : "(No answers provided yet)"}
+${answered.length > 0 ? answersText : "(No answers provided yet)"}
 
 --- REMAINING UNANSWERED QUESTIONS (${unanswered.length}) ---
 ${unanswered.length > 0 ? unanswered.map((q, i) => `${i + 1}. [${q.category}] ${q.question}`).join("\n") : "(None)"}`;
@@ -722,7 +958,24 @@ ${unanswered.length > 0 ? unanswered.map((q, i) => `${i + 1}. [${q.category}] ${
       throw new Error("AI returned an empty response during re-analysis.");
     }
     const parsed = JSON.parse(rawText);
-    const normalized = normalizeAnalysisData(parsed, input.title || previousAnalysis.projectTitle);
+    const validated = AnalysisJsonEnvelopeSchema.parse(parsed);
+    const sourceCorpus = [
+      input.description,
+      input.budget,
+      input.timeline,
+      input.additionalContext,
+      answered.map((q) => q.answer).join("\n")
+    ].filter(Boolean).join("\n");
+    const normalized = normalizeAnalysisData(
+      validated,
+      input.title || previousAnalysis.projectTitle,
+      sourceCorpus,
+      {
+        ...input,
+        budget: input.budget || answered.find((q) => q.category === "Budget")?.answer || void 0,
+        timeline: input.timeline || answered.find((q) => q.category === "Timeline")?.answer || void 0
+      }
+    );
     const mergedQuestions = [];
     for (const prevQ of questions) {
       if (prevQ.answered && prevQ.answer.trim()) {
@@ -738,35 +991,24 @@ ${unanswered.length > 0 ? unanswered.map((q, i) => `${i + 1}. [${q.category}] ${
       }
     }
     normalized.clientQuestions = mergedQuestions;
-    const answeredCount = mergedQuestions.filter((q) => q.answered && q.answer.trim()).length;
-    normalized.readinessAssessment = computeTransparentReadiness(
-      normalized,
-      normalized.confirmedRequirements.length,
-      normalized.missingRequirements.length,
-      normalized.ambiguousRequirements.length,
-      normalized.contradictions.length,
-      answeredCount,
-      mergedQuestions.length
-    );
     return normalized;
   });
 }
 async function regenerateSectionAI(input, currentAnalysis, sectionKey, feedback) {
   const ai = getAiClient();
+  const propSchema = analysisResponseSchema.properties[sectionKey];
+  if (!propSchema) {
+    throw new Error(`Unsupported section key for regeneration: ${sectionKey}`);
+  }
   const prompt = `Regenerate and improve ONLY the "${sectionKey}" section of this project analysis.
-Keep all truthfulness rules intact: never invent client budget/timeline/decisions, and maintain ${input.language} language output.
-${feedback ? `User refinement instruction: ${feedback}` : "Make this section sharper, clearer, and more actionable based on the project context."}
+${feedback ? `User refinement instruction: ${feedback}` : "Make this section sharper, clearer, and more actionable."}
 
 Project Title: ${currentAnalysis.projectTitle}
 Original Description: ${input.description}
 Current Executive Summary: ${currentAnalysis.executiveSummary}
 Current Section Value (JSON): ${JSON.stringify(currentAnalysis[sectionKey] ?? "")}
 
-Return a JSON object containing ONLY the key "${sectionKey}" with the improved value matching the schema.`;
-  const propSchema = analysisResponseSchema.properties[sectionKey];
-  if (!propSchema) {
-    throw new Error(`Unsupported section key for regeneration: ${sectionKey}`);
-  }
+Return a JSON object containing ONLY the key "${sectionKey}".`;
   return callGeminiWithRetry(async () => {
     const response = await ai.models.generateContent({
       model: MODEL_NAME,
@@ -796,6 +1038,335 @@ Return a JSON object containing ONLY the key "${sectionKey}" with the improved v
       [sectionKey]: normalizedFull[sectionKey]
     };
   });
+}
+async function analystChatAI(params) {
+  const ai = getAiClient();
+  const { input, analysis, history, question } = params;
+  const recentTurns = history.slice(-8).map((m) => `${m.role === "user" ? "User" : "AI Business Analyst"}: ${m.content}`).join("\n\n");
+  const systemInstruction = `You are the AI Business Analyst inside BriefReady, answering questions strictly grounded in the active project's analysis.
+Rules:
+1. Reference concrete facts from the project's analysis (confirmed requirements, missing details, risks, technical recommendations, milestones, API endpoints, database entities).
+2. Clearly distinguish confirmed client requirements from recommendations or open gaps. Never fabricate budget, deadlines, or client decisions that were not provided.
+3. Match the project's language (${input.language}) or the user's question language cleanly.
+4. Keep responses concise, structured with short headings or bullet points, and directly actionable for engineers or stakeholders.`;
+  const prompt = `ACTIVE PROJECT CONTEXT:
+Title: ${analysis.projectTitle}
+Category: ${input.category} | Language: ${input.language}
+Readiness Score: ${analysis.readinessAssessment.score}/100 (${analysis.readinessAssessment.level})
+Original Request: ${input.description}
+
+Analysis Summary (JSON):
+${JSON.stringify({
+    executiveSummary: analysis.executiveSummary,
+    confirmedRequirements: analysis.confirmedRequirements,
+    missingRequirements: analysis.missingRequirements,
+    ambiguousRequirements: analysis.ambiguousRequirements,
+    contradictions: analysis.contradictions,
+    scopeCreepItems: analysis.scopeCreepItems,
+    technicalRecommendations: analysis.technicalRecommendations,
+    coreModules: analysis.coreModules,
+    apiRequirements: analysis.apiRequirements,
+    risks: analysis.risks,
+    clientQuestions: analysis.clientQuestions,
+    developmentMilestones: analysis.developmentMilestones
+  })}
+
+${recentTurns ? `CONVERSATION SO FAR:
+${recentTurns}
+
+` : ""}USER QUESTION:
+${question}`;
+  return callGeminiWithRetry(async () => {
+    const response = await ai.models.generateContent({
+      model: MODEL_NAME,
+      contents: prompt,
+      config: {
+        systemInstruction
+      }
+    });
+    const text = (response.text ?? "").trim();
+    if (!text) throw new Error("AI Business Analyst returned an empty response.");
+    return text;
+  });
+}
+var briefReviewResponseSchema = {
+  type: Type.OBJECT,
+  properties: {
+    projectTypeDetected: { type: Type.STRING },
+    confirmed: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          requirement: { type: Type.STRING },
+          evidence: { type: Type.STRING }
+        },
+        required: ["requirement", "evidence"]
+      }
+    },
+    unclear: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          statement: { type: Type.STRING },
+          evidence: { type: Type.STRING },
+          issue: { type: Type.STRING },
+          confidence: { type: Type.STRING },
+          riskPriority: { type: Type.STRING }
+        },
+        required: ["statement", "evidence", "issue", "confidence", "riskPriority"]
+      }
+    },
+    missing: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          gap: { type: Type.STRING },
+          reason: { type: Type.STRING }
+        },
+        required: ["gap", "reason"]
+      }
+    },
+    questions: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          question: { type: Type.STRING },
+          gapRef: { type: Type.STRING },
+          riskPriority: { type: Type.STRING },
+          whyNeeded: { type: Type.STRING }
+        },
+        required: ["question", "gapRef", "riskPriority", "whyNeeded"]
+      }
+    },
+    brief: {
+      type: Type.OBJECT,
+      properties: {
+        projectSummary: { type: Type.STRING },
+        confirmedDeliverables: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING }
+        },
+        itemsToClarify: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING }
+        },
+        awaitingClientDetails: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING }
+        }
+      },
+      required: [
+        "projectSummary",
+        "confirmedDeliverables",
+        "itemsToClarify",
+        "awaitingClientDetails"
+      ]
+    }
+  },
+  required: ["projectTypeDetected", "confirmed", "unclear", "missing", "questions", "brief"]
+};
+function sanitizeRiskPriority(val) {
+  const s = String(val ?? "").trim();
+  if (/^high$/i.test(s)) return "High";
+  if (/^low$/i.test(s)) return "Low";
+  return "Medium";
+}
+function sanitizeUnclearConfidence(val) {
+  const s = String(val ?? "").trim();
+  if (/^low$/i.test(s)) return "Low";
+  return "Medium";
+}
+function riskRank(priority) {
+  if (priority === "High") return 0;
+  if (priority === "Medium") return 1;
+  return 2;
+}
+function validateAndNormalizeBriefReview(raw, originalClientText) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error("Invalid JSON structure: expected a root object.");
+  }
+  const obj = raw;
+  if (!Array.isArray(obj.confirmed) || !Array.isArray(obj.unclear) || !Array.isArray(obj.missing) || !Array.isArray(obj.questions) || typeof obj.brief !== "object" || obj.brief === null) {
+    throw new Error(
+      "Invalid JSON structure: missing required arrays (confirmed, unclear, missing, questions) or brief object."
+    );
+  }
+  const str = (v, fb = "") => typeof v === "string" ? v.trim() : fb;
+  const confirmed = [];
+  const unclear = [];
+  let downgradedCount = 0;
+  obj.confirmed.forEach((item, idx) => {
+    const requirement = str(item?.requirement);
+    if (!requirement) return;
+    const rawEvidence = str(item?.evidence);
+    const isVerbatim = rawEvidence.length > 0 && originalClientText.includes(rawEvidence);
+    if (isVerbatim) {
+      confirmed.push({
+        id: `conf-${idx + 1}`,
+        requirement,
+        evidence: rawEvidence,
+        confidence: "High",
+        evidenceVerified: true
+      });
+    } else {
+      downgradedCount += 1;
+      unclear.push({
+        id: `unc-dg-${idx + 1}`,
+        statement: requirement,
+        evidence: rawEvidence,
+        evidenceVerified: false,
+        issue: "Quoted evidence could not be verified verbatim against the original client text.",
+        confidence: "Low",
+        riskPriority: "Medium",
+        downgradedFromConfirmed: true,
+        verificationNote: "Downgraded from Confirmed: quoted evidence was not found verbatim in the client request."
+      });
+    }
+  });
+  obj.unclear.forEach((item, idx) => {
+    const statement = str(item?.statement);
+    if (!statement) return;
+    const rawEvidence = str(item?.evidence);
+    const evidenceVerified = rawEvidence.length > 0 && originalClientText.includes(rawEvidence);
+    unclear.push({
+      id: `unc-${idx + 1}`,
+      statement,
+      evidence: rawEvidence,
+      evidenceVerified,
+      issue: str(
+        item?.issue,
+        "Mentioned in client request, but lacks concrete, measurable acceptance criteria."
+      ),
+      confidence: sanitizeUnclearConfidence(item?.confidence),
+      riskPriority: sanitizeRiskPriority(item?.riskPriority)
+    });
+  });
+  const missing = obj.missing.map((item, idx) => ({
+    id: `mis-${idx + 1}`,
+    gap: str(item?.gap),
+    reason: str(item?.reason, "Essential project detail omitted from the client request."),
+    priority: "High"
+  })).filter((m) => m.gap.length > 0);
+  const seenQuestions = /* @__PURE__ */ new Set();
+  const questions = obj.questions.map((item, idx) => ({
+    id: `q-${idx + 1}`,
+    question: str(item?.question),
+    gapRef: str(item?.gapRef, "Clarification Gap"),
+    riskPriority: sanitizeRiskPriority(item?.riskPriority),
+    whyNeeded: str(item?.whyNeeded, "Needed to prevent scope ambiguity and rework.")
+  })).filter((q) => {
+    if (!q.question) return false;
+    const key = q.question.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (seenQuestions.has(key)) return false;
+    seenQuestions.add(key);
+    return true;
+  }).sort((a, b) => riskRank(a.riskPriority) - riskRank(b.riskPriority));
+  const briefObj = obj.brief;
+  const toStringList = (v) => Array.isArray(v) ? v.map((x) => String(x ?? "").trim()).filter(Boolean) : [];
+  const rawDeliverables = toStringList(briefObj.confirmedDeliverables);
+  const deliverableTexts = rawDeliverables.length > 0 ? rawDeliverables : confirmed.map((c) => c.requirement);
+  const confirmedDeliverables = deliverableTexts.map((text, idx) => ({
+    id: `deliv-${idx + 1}`,
+    text,
+    checked: false
+  }));
+  const rawClarify = toStringList(briefObj.itemsToClarify);
+  const itemsToClarify = rawClarify.length > 0 ? rawClarify : unclear.map((u) => `${u.statement} \u2014 ${u.issue}`);
+  const rawAwaiting = toStringList(briefObj.awaitingClientDetails);
+  const awaitingClientDetails = rawAwaiting.length > 0 ? rawAwaiting : missing.map((m) => m.gap);
+  return {
+    clientText: originalClientText,
+    projectTypeDetected: str(obj.projectTypeDetected, "Software Project"),
+    confirmed,
+    unclear,
+    missing,
+    questions,
+    brief: {
+      projectSummary: str(briefObj.projectSummary) || "Client request reviewed. Confirmed requirements are listed below alongside open items awaiting client confirmation.",
+      confirmedDeliverables,
+      itemsToClarify,
+      awaitingClientDetails
+    },
+    validationStats: {
+      confirmedCount: confirmed.length,
+      unclearCount: unclear.length,
+      missingCount: missing.length,
+      downgradedCount
+    }
+  };
+}
+async function analyzeBriefReviewWithAI(clientRequestText) {
+  const ai = getAiClient();
+  const systemInstruction = `You are a Principal Software Business Analyst reviewing an informal or vague client project request.
+Return STRICT JSON matching the schema with 100% evidence truthfulness.
+
+CRITICAL CLASSIFICATION & EVIDENCE RULES:
+1. "confirmed": Include ONLY requirements explicitly stated in the client text.
+   - "evidence" MUST be an EXACT, VERBATIM substring copied character-for-character from the client request text (no paraphrasing, no ellipses, no capitalization changes).
+   - If you cannot point to an exact verbatim sentence or phrase from the client text, do NOT put it in "confirmed".
+2. "unclear": Include statements present in the client text that are vague, subjective, buzzword-heavy (e.g. "modern", "fast", "user-friendly", "as soon as possible"), or potentially conflicting.
+   - Copy the relevant exact verbatim phrase from the client text into "evidence".
+   - Set "confidence" strictly to "Medium" or "Low".
+   - Set "riskPriority" to "High", "Medium", or "Low".
+3. "missing": Include essential functional, technical, budget, timeline, compliance, or operational details expected for the detected project type that were completely omitted by the client (e.g., for e-commerce: payment gateways, inventory/catalog size, shipping/tax rules, target launch date, budget, admin panel, user accounts).
+4. "questions": Generate ONE focused, non-repetitive client clarification question per high-risk/missing gap. Order highest risk priority first ("High", then "Medium", then "Low").
+5. "brief":
+   - "projectSummary": A concise 2-3 sentence objective summary grounded strictly in what the client actually asked for (flagging pending gaps without inventing unstated decisions).
+   - "confirmedDeliverables": Short deliverable phrases strictly derived from the "confirmed" items.
+   - "itemsToClarify": Concise list of vague/subjective items needing measurable definition.
+   - "awaitingClientDetails": Concise list of missing decisions needed from the client before scoping/execution.`;
+  const prompt = `Review the following client request and return the structured JSON review.
+
+--- CLIENT REQUEST START ---
+${clientRequestText}
+--- CLIENT REQUEST END ---`;
+  let lastError;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const response = await ai.models.generateContent({
+        model: MODEL_NAME,
+        contents: prompt,
+        config: {
+          systemInstruction,
+          responseMimeType: "application/json",
+          responseSchema: briefReviewResponseSchema
+        }
+      });
+      const rawText = (response.text ?? "").trim();
+      if (!rawText) {
+        throw new Error("AI provider returned an empty response.");
+      }
+      let parsed;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch {
+        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) {
+          throw new Error("AI provider returned malformed JSON.");
+        }
+        parsed = JSON.parse(jsonMatch[0]);
+      }
+      const validated = BriefReviewJsonEnvelopeSchema.parse(parsed);
+      return validateAndNormalizeBriefReview(validated, clientRequestText);
+    } catch (err) {
+      lastError = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      const isAuthOrConfig = /API_KEY_INVALID|PERMISSION_DENIED|403|401|not configured/i.test(msg);
+      if (isAuthOrConfig || attempt === 2) {
+        const errorToThrow = err instanceof Error ? err : new Error("Unable to parse valid structured brief analysis from AI provider.");
+        if (!isAuthOrConfig) {
+          errorToThrow.statusCode = 502;
+        }
+        throw errorToThrow;
+      }
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("Brief review analysis failed after retry.");
 }
 
 // server/storage.ts
@@ -874,15 +1445,14 @@ var DEFAULT_SECTION_ORDER = [
   "confirmedRequirements",
   "missingRequirements",
   "ambiguousRequirements",
-  "contradictions",
   "assumptions",
   "functionalRequirements",
   "nonFunctionalRequirements",
-  "userRoles",
   "technicalRecommendations",
+  "userRoles",
   "coreModules",
-  "userWorkflow",
   "databaseRequirements",
+  "apiRequirements",
   "securityRequirements",
   "risks",
   "clientQuestions",
@@ -892,27 +1462,26 @@ var DEFAULT_SECTION_ORDER = [
   "finalProjectBrief"
 ];
 var SECTION_LABELS = {
-  executiveSummary: "A. Executive Summary",
-  projectOverview: "B. Project Overview",
-  confirmedRequirements: "C. Confirmed Requirements",
-  missingRequirements: "D. Missing Information",
-  ambiguousRequirements: "E. Ambiguous Requirements",
-  contradictions: "Contradiction Detector",
-  assumptions: "F. Assumptions",
-  functionalRequirements: "G. Functional Requirements",
-  nonFunctionalRequirements: "H. Non-Functional Requirements",
-  userRoles: "I. User Roles & Permissions",
-  technicalRecommendations: "J. Technical Recommendations",
-  coreModules: "K. Core Modules",
-  userWorkflow: "L. User Workflow",
-  databaseRequirements: "M. Database Requirements",
-  securityRequirements: "N. Security Requirements",
-  risks: "O. Risks & Challenges",
-  clientQuestions: "P. Client Clarification Questions",
-  projectScope: "Q. Project Scope",
-  acceptanceCriteria: "R. Acceptance Criteria",
-  developmentMilestones: "S. Development Milestones",
-  finalProjectBrief: "T. Final Project Brief"
+  executiveSummary: "01. Executive Summary",
+  projectOverview: "02. Project Overview",
+  confirmedRequirements: "03. Confirmed Requirements",
+  missingRequirements: "04. Missing Requirements",
+  ambiguousRequirements: "05. Ambiguous Requirements",
+  assumptions: "06. Assumptions",
+  functionalRequirements: "07. Functional Requirements",
+  nonFunctionalRequirements: "08. Non-Functional Requirements",
+  technicalRecommendations: "09. Technical Recommendations",
+  userRoles: "10. User Roles",
+  coreModules: "11. Modules",
+  databaseRequirements: "12. Database Requirements",
+  apiRequirements: "13. API Requirements",
+  securityRequirements: "14. Security Requirements",
+  risks: "15. Risks",
+  clientQuestions: "16. Client Questions",
+  projectScope: "17. Project Scope",
+  acceptanceCriteria: "18. Acceptance Criteria",
+  developmentMilestones: "19. Development Milestones",
+  finalProjectBrief: "20. Final Brief"
 };
 var CLIENT_REPORT_SECTIONS = [
   "executiveSummary",
@@ -920,7 +1489,6 @@ var CLIENT_REPORT_SECTIONS = [
   "confirmedRequirements",
   "missingRequirements",
   "ambiguousRequirements",
-  "contradictions",
   "assumptions",
   "projectScope",
   "clientQuestions",
@@ -934,21 +1502,64 @@ var DEVELOPER_REPORT_SECTIONS = [
   "nonFunctionalRequirements",
   "userRoles",
   "coreModules",
-  "userWorkflow",
   "databaseRequirements",
+  "apiRequirements",
   "securityRequirements",
   "acceptanceCriteria",
   "developmentMilestones",
   "risks"
 ];
+var CHECKLIST_REPORT_SECTIONS = [
+  "confirmedRequirements",
+  "ambiguousRequirements",
+  "missingRequirements",
+  "functionalRequirements",
+  "acceptanceCriteria",
+  "projectScope"
+];
+var CLARIFICATION_REPORT_SECTIONS = [
+  "executiveSummary",
+  "missingRequirements",
+  "ambiguousRequirements",
+  "assumptions",
+  "clientQuestions",
+  "projectScope"
+];
+var REPORT_TYPE_META = {
+  client: {
+    label: "Client Project Brief",
+    shortLabel: "Client Brief",
+    description: "Executive summary, confirmed scope, missing gaps, questions, and launch roadmap."
+  },
+  developer: {
+    label: "Developer Technical Brief",
+    shortLabel: "Developer Brief",
+    description: "Architecture recommendations, modules, database entities, APIs, and security specs."
+  },
+  full: {
+    label: "Complete AI Analysis Report",
+    shortLabel: "Full Report",
+    description: "All 20 requirement, architecture, risk, scope, and brief sections combined."
+  },
+  checklist: {
+    label: "Requirement Checklist",
+    shortLabel: "Checklist",
+    description: "Confirmed vs unclear vs missing checklist with functional items and acceptance criteria."
+  },
+  clarification: {
+    label: "Client Clarification Report",
+    shortLabel: "Clarification",
+    description: "Focused stakeholder pack listing gaps, ambiguities, assumptions, and open questions."
+  }
+};
 function getOrderedSectionsForReport(reportType, customizations) {
-  const allowed = new Set(
-    reportType === "client" ? CLIENT_REPORT_SECTIONS : DEVELOPER_REPORT_SECTIONS
-  );
+  const sectionPool = reportType === "developer" ? DEVELOPER_REPORT_SECTIONS : reportType === "full" ? DEFAULT_SECTION_ORDER : reportType === "checklist" ? CHECKLIST_REPORT_SECTIONS : reportType === "clarification" ? CLARIFICATION_REPORT_SECTIONS : CLIENT_REPORT_SECTIONS;
+  const allowed = new Set(sectionPool);
+  const hidden = new Set(customizations?.hiddenSections ?? []);
   const baseOrder = customizations?.sectionOrder && customizations.sectionOrder.length > 0 ? customizations.sectionOrder : DEFAULT_SECTION_ORDER;
-  const ordered = baseOrder.filter((k) => allowed.has(k));
+  const ordered = baseOrder.filter((k) => allowed.has(k) && !hidden.has(k));
   for (const reqKey of allowed) {
-    if (!ordered.includes(reqKey)) ordered.push(reqKey);
+    if (!ordered.includes(reqKey) && !hidden.has(reqKey)) ordered.push(reqKey);
   }
   return ordered;
 }
@@ -985,6 +1596,36 @@ function getFontFacesCss() {
   }
   return parts.join("\n");
 }
+function getTemplateTheme(template) {
+  if (template === "corporate") {
+    return {
+      accent: "#1e3a8a",
+      accentSoft: "#eff6ff",
+      tableHeaderBg: "#1e3a8a",
+      tableHeaderText: "#ffffff",
+      headingBorder: "#1e3a8a",
+      kickerColor: "#4338ca"
+    };
+  }
+  if (template === "developer") {
+    return {
+      accent: "#0f172a",
+      accentSoft: "#f1f5f9",
+      tableHeaderBg: "#0f172a",
+      tableHeaderText: "#ffffff",
+      headingBorder: "#334155",
+      kickerColor: "#2563eb"
+    };
+  }
+  return {
+    accent: "#0f172a",
+    accentSoft: "#f8fafc",
+    tableHeaderBg: "#f1f5f9",
+    tableHeaderText: "#0f172a",
+    headingBorder: "#cbd5e1",
+    kickerColor: "#2563eb"
+  };
+}
 function buildReportHtml(params) {
   const {
     input,
@@ -994,9 +1635,11 @@ function buildReportHtml(params) {
     includeCoverPage = true,
     includeToc = true
   } = params;
+  const template = customizations?.template || (reportType === "developer" ? "developer" : "minimal");
+  const theme = getTemplateTheme(template);
   const orderedSections = getOrderedSectionsForReport(reportType, customizations);
   const docTitle = customizations?.reportTitleOverride?.trim() || analysis.projectTitle || input.title;
-  const reportLabel = reportType === "client" ? "Client-Ready Project Brief" : "Developer Technical Specification";
+  const reportLabel = REPORT_TYPE_META[reportType]?.label || "Client-Ready Project Brief";
   const versionLabel = customizations?.versionLabel?.trim() || "v1.0";
   const dateStr = (/* @__PURE__ */ new Date()).toLocaleDateString("en-US", {
     year: "numeric",
@@ -1006,7 +1649,7 @@ function buildReportHtml(params) {
   const headingFor = (key, idx) => {
     const custom = customizations?.sectionHeadingOverrides?.[key]?.trim();
     const base = custom || SECTION_LABELS[key] || key;
-    return `${String(idx + 1).padStart(2, "0")}. ${base.replace(/^[A-Z]\.\s+/, "")}`;
+    return `${String(idx + 1).padStart(2, "0")}. ${base.replace(/^\d+\.\s+/, "")}`;
   };
   const noteFor = (key) => {
     const note = customizations?.customNotes?.[key]?.trim();
@@ -1033,7 +1676,7 @@ function buildReportHtml(params) {
         return `
           <p class="prose">${esc(analysis.projectOverview)}</p>
           ${analysis.problemStatement ? `<h3 class="subheading">Problem Statement</h3><p class="prose">${esc(analysis.problemStatement)}</p>` : ""}
-          ${input.targetAudience || input.budget || input.timeline ? `<table>
+          ${input.targetAudience || input.budget || input.timeline || input.industry ? `<table>
                   <thead><tr><th>Project Parameter</th><th>Client-Provided Value</th></tr></thead>
                   <tbody>
                     ${input.industry ? `<tr><td>Industry</td><td>${esc(input.industry)}</td></tr>` : ""}
@@ -1119,32 +1762,6 @@ function buildReportHtml(params) {
             </tbody>
           </table>
         `;
-      case "contradictions":
-        if (!analysis.contradictions.length) {
-          return `<p class="muted">No conflicting requirements or contradictions detected in the submitted input.</p>`;
-        }
-        return `
-          <table>
-            <thead>
-              <tr>
-                <th style="width:24%">Statement A</th>
-                <th style="width:24%">Statement B</th>
-                <th style="width:28%">Conflict</th>
-                <th style="width:24%">Resolution Needed</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${analysis.contradictions.map(
-          (c) => `<tr>
-                    <td>${esc(c.statementA)}</td>
-                    <td>${esc(c.statementB)}</td>
-                    <td>${esc(c.conflictExplanation)}</td>
-                    <td>${esc(c.resolutionNeeded)}</td>
-                  </tr>`
-        ).join("")}
-            </tbody>
-          </table>
-        `;
       case "assumptions":
         if (!analysis.assumptions.length) {
           return `<p class="muted">No working assumptions recorded.</p>`;
@@ -1224,30 +1841,6 @@ function buildReportHtml(params) {
             </tbody>
           </table>
         `;
-      case "userRoles":
-        if (!analysis.userRoles.length) {
-          return `<p class="muted">No user roles defined.</p>`;
-        }
-        return `
-          <table>
-            <thead>
-              <tr>
-                <th style="width:20%">Role</th>
-                <th style="width:42%">Responsibilities</th>
-                <th style="width:38%">Permissions</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${analysis.userRoles.map(
-          (u) => `<tr>
-                    <td><strong>${esc(u.role)}</strong></td>
-                    <td>${esc(u.responsibilities)}</td>
-                    <td>${esc(u.permissions)}</td>
-                  </tr>`
-        ).join("")}
-            </tbody>
-          </table>
-        `;
       case "technicalRecommendations":
         if (!analysis.technicalRecommendations.length) {
           return `<p class="muted">No technical recommendations generated.</p>`;
@@ -1268,6 +1861,30 @@ function buildReportHtml(params) {
                     <td><strong>${esc(t.layer)}</strong></td>
                     <td>${esc(t.recommendation)}</td>
                     <td>${esc(t.rationale)}</td>
+                  </tr>`
+        ).join("")}
+            </tbody>
+          </table>
+        `;
+      case "userRoles":
+        if (!analysis.userRoles.length) {
+          return `<p class="muted">No user roles defined.</p>`;
+        }
+        return `
+          <table>
+            <thead>
+              <tr>
+                <th style="width:20%">Role</th>
+                <th style="width:42%">Responsibilities</th>
+                <th style="width:38%">Permissions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${analysis.userRoles.map(
+          (u) => `<tr>
+                    <td><strong>${esc(u.role)}</strong></td>
+                    <td>${esc(u.responsibilities)}</td>
+                    <td>${esc(u.permissions)}</td>
                   </tr>`
         ).join("")}
             </tbody>
@@ -1299,32 +1916,6 @@ function buildReportHtml(params) {
             </tbody>
           </table>
         `;
-      case "userWorkflow":
-        if (!analysis.userWorkflow.length) {
-          return `<p class="muted">No user workflow steps defined.</p>`;
-        }
-        return `
-          <table>
-            <thead>
-              <tr>
-                <th style="width:10%">Step</th>
-                <th style="width:20%">Actor</th>
-                <th style="width:36%">Action</th>
-                <th style="width:34%">Expected Outcome</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${analysis.userWorkflow.map(
-          (w) => `<tr>
-                    <td class="mono">${w.stepNumber}</td>
-                    <td><strong>${esc(w.actor)}</strong></td>
-                    <td>${esc(w.action)}</td>
-                    <td>${esc(w.outcome)}</td>
-                  </tr>`
-        ).join("")}
-            </tbody>
-          </table>
-        `;
       case "databaseRequirements":
         if (!analysis.databaseRequirements.length) {
           return `<p class="muted">No database entities defined.</p>`;
@@ -1344,6 +1935,34 @@ function buildReportHtml(params) {
                     <td><strong>${esc(d.entity)}</strong></td>
                     <td class="mono">${esc(d.attributes.join(", "))}</td>
                     <td>${esc(d.relationships)}</td>
+                  </tr>`
+        ).join("")}
+            </tbody>
+          </table>
+        `;
+      case "apiRequirements":
+        if (!analysis.apiRequirements?.length) {
+          return `<p class="muted">No API endpoints specified.</p>`;
+        }
+        return `
+          <table>
+            <thead>
+              <tr>
+                <th style="width:10%">Method</th>
+                <th style="width:26%">Endpoint</th>
+                <th style="width:30%">Purpose</th>
+                <th style="width:16%">Auth</th>
+                <th style="width:18%">Payload</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${analysis.apiRequirements.map(
+          (api) => `<tr>
+                    <td class="mono"><strong>${esc(api.method)}</strong></td>
+                    <td class="mono">${esc(api.endpoint)}</td>
+                    <td>${esc(api.purpose)}</td>
+                    <td class="muted">${esc(api.authRequired)}</td>
+                    <td class="muted">${esc(api.payloadSummary)}</td>
                   </tr>`
         ).join("")}
             </tbody>
@@ -1515,14 +2134,12 @@ function buildReportHtml(params) {
       size: A4 portrait;
       margin: 22mm 16mm 22mm 16mm;
     }
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 0;
       font-family: 'NotoDevanagariLocal', 'DejaVu Sans', 'Liberation Sans', sans-serif;
-      font-size: 10.5pt;
+      font-size: 10.2pt;
       line-height: 1.55;
       color: #0f172a;
       background: #ffffff;
@@ -1539,19 +2156,19 @@ function buildReportHtml(params) {
     .brand-mark {
       font-size: 13pt;
       font-weight: 700;
-      color: #1e3a8a;
+      color: ${theme.accent};
       letter-spacing: -0.01em;
     }
     .doc-kicker {
-      font-size: 9.5pt;
+      font-size: 9.2pt;
       font-weight: 700;
-      color: #1d4ed8;
+      color: ${theme.kickerColor};
       letter-spacing: 0.06em;
       text-transform: uppercase;
       margin-bottom: 10px;
     }
     .cover-title {
-      font-size: 26pt;
+      font-size: 25pt;
       font-weight: 700;
       line-height: 1.2;
       color: #0f172a;
@@ -1559,7 +2176,7 @@ function buildReportHtml(params) {
       word-wrap: break-word;
     }
     .cover-subtitle {
-      font-size: 11.5pt;
+      font-size: 11pt;
       color: #475569;
       margin: 0 0 24px 0;
       max-width: 155mm;
@@ -1593,12 +2210,12 @@ function buildReportHtml(params) {
       break-after: page;
     }
     .toc-title {
-      font-size: 16pt;
+      font-size: 15pt;
       font-weight: 700;
       color: #0f172a;
       margin: 0 0 14px 0;
       padding-bottom: 6px;
-      border-bottom: 2px solid #1e3a8a;
+      border-bottom: 2px solid ${theme.headingBorder};
     }
     .toc-list {
       list-style: none;
@@ -1608,24 +2225,22 @@ function buildReportHtml(params) {
     .toc-list li {
       padding: 6px 0;
       border-bottom: 1px dotted #cbd5e1;
-      font-size: 10.5pt;
+      font-size: 10pt;
       color: #1e293b;
     }
-    section.report-section {
-      margin-bottom: 20px;
-    }
+    section.report-section { margin-bottom: 20px; }
     h2.section-heading {
-      font-size: 13.5pt;
+      font-size: 13pt;
       font-weight: 700;
       color: #0f172a;
       margin: 0 0 8px 0;
       padding-bottom: 4px;
-      border-bottom: 1.5px solid #cbd5e1;
+      border-bottom: 1.5px solid ${theme.headingBorder};
       break-after: avoid;
       page-break-after: avoid;
     }
     h3.subheading {
-      font-size: 10.5pt;
+      font-size: 10.2pt;
       font-weight: 700;
       color: #1e293b;
       margin: 10px 0 6px 0;
@@ -1638,31 +2253,20 @@ function buildReportHtml(params) {
       white-space: pre-wrap;
       word-break: break-word;
     }
-    p.muted, .muted {
-      color: #64748b;
-      font-size: 9.5pt;
-    }
-    .mono {
-      font-family: 'DejaVu Sans Mono', monospace;
-      font-size: 9pt;
-    }
+    p.muted, .muted { color: #64748b; font-size: 9.2pt; }
+    .mono { font-family: 'DejaVu Sans Mono', monospace; font-size: 8.8pt; }
     table {
       width: 100%;
       border-collapse: collapse;
       margin: 8px 0 12px 0;
       table-layout: fixed;
-      font-size: 9.2pt;
+      font-size: 9pt;
     }
-    thead {
-      display: table-header-group;
-    }
-    tr {
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
     th {
-      background: #f1f5f9;
-      color: #0f172a;
+      background: ${theme.tableHeaderBg};
+      color: ${theme.tableHeaderText};
       font-weight: 700;
       text-align: left;
       padding: 7px 8px;
@@ -1678,7 +2282,7 @@ function buildReportHtml(params) {
     }
     .badge {
       display: inline-block;
-      font-size: 8.2pt;
+      font-size: 8pt;
       font-weight: 700;
       padding: 1px 6px;
       border-radius: 3px;
@@ -1690,50 +2294,34 @@ function buildReportHtml(params) {
     .badge-medium { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
     .badge-low { background: #f8fafc; color: #475569; border-color: #e2e8f0; }
     .readiness-box, .note-box, .brief-panel {
-      background: #f8fafc;
+      background: ${theme.accentSoft};
       border: 1px solid #e2e8f0;
       padding: 10px 12px;
       border-radius: 4px;
       margin-top: 8px;
     }
-    .readiness-header {
-      font-size: 10pt;
-      margin-bottom: 4px;
-      color: #0f172a;
-    }
-    .avoid-break {
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }
-    .scope-grid {
-      display: block;
-    }
+    .readiness-header { font-size: 10pt; margin-bottom: 4px; color: #0f172a; }
+    .avoid-break { break-inside: avoid; page-break-inside: avoid; }
     .scope-col {
       border: 1px solid #e2e8f0;
       padding: 8px 12px;
       margin-bottom: 8px;
       border-radius: 4px;
     }
-    ul {
-      margin: 4px 0 6px 18px;
-      padding: 0;
-    }
-    li {
-      margin-bottom: 3px;
-    }
+    ul { margin: 4px 0 6px 18px; padding: 0; }
+    li { margin-bottom: 3px; }
   </style>
 </head>
 <body>
   ${includeCoverPage ? `<div class="cover-page">
-          <div>
-            <div class="brand-mark">BriefReady</div>
-          </div>
+          <div class="brand-mark">BriefReady</div>
           <div>
             <div class="doc-kicker">${esc(reportLabel)}</div>
             <h1 class="cover-title">${esc(docTitle)}</h1>
             <p class="cover-subtitle">${esc(analysis.executiveSummary.slice(0, 260))}${analysis.executiveSummary.length > 260 ? "..." : ""}</p>
             <table class="cover-meta">
               <tr><td class="label">Document Type</td><td>${esc(reportLabel)}</td></tr>
+              <tr><td class="label">Template</td><td>${esc(template === "corporate" ? "Corporate Business" : template === "developer" ? "Developer Technical" : "Minimal Professional")}</td></tr>
               <tr><td class="label">Category</td><td>${esc(input.category || "Software Project")}</td></tr>
               <tr><td class="label">Language</td><td>${esc(input.language)}</td></tr>
               ${customizations?.clientName ? `<tr><td class="label">Prepared For</td><td>${esc(customizations.clientName)}</td></tr>` : ""}
@@ -1887,10 +2475,10 @@ import {
   TextRun,
   WidthType
 } from "docx";
-function makeCell(text, isHeader = false, widthPct) {
+function makeCell(text, isHeader = false, widthPct, headerFill = "F1F5F9", headerTextColor = "0F172A") {
   return new TableCell({
     width: widthPct ? { size: widthPct, type: WidthType.PERCENTAGE } : void 0,
-    shading: isHeader ? { type: ShadingType.SOLID, color: "F1F5F9", fill: "F1F5F9" } : void 0,
+    shading: isHeader ? { type: ShadingType.SOLID, color: headerFill, fill: headerFill } : void 0,
     borders: {
       top: { style: BorderStyle.SINGLE, size: 4, color: "CBD5E1" },
       bottom: { style: BorderStyle.SINGLE, size: 4, color: "CBD5E1" },
@@ -1905,20 +2493,20 @@ function makeCell(text, isHeader = false, widthPct) {
             text: text || "\u2014",
             bold: isHeader,
             size: 20,
-            color: isHeader ? "0F172A" : "1E293B"
+            color: isHeader ? headerTextColor : "1E293B"
           })
         ]
       })
     ]
   });
 }
-function makeTable(headers, rows) {
+function makeTableWithTheme(headers, rows, headerFill = "F1F5F9", headerTextColor = "0F172A") {
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
       new TableRow({
         tableHeader: true,
-        children: headers.map((h) => makeCell(h, true))
+        children: headers.map((h) => makeCell(h, true, void 0, headerFill, headerTextColor))
       }),
       ...rows.map(
         (r) => new TableRow({
@@ -1950,8 +2538,13 @@ async function generateReportDocxBuffer(params) {
     includeCoverPage = true,
     includeToc = true
   } = params;
+  const template = customizations?.template || (reportType === "developer" ? "developer" : "minimal");
+  const headerFill = template === "corporate" ? "1E3A8A" : template === "developer" ? "0F172A" : "F1F5F9";
+  const headerTextColor = template === "minimal" ? "0F172A" : "FFFFFF";
+  const accentColor = template === "corporate" ? "1E3A8A" : template === "developer" ? "2563EB" : "4338CA";
+  const makeTable = (headers, rows) => makeTableWithTheme(headers, rows, headerFill, headerTextColor);
   const docTitle = customizations?.reportTitleOverride?.trim() || analysis.projectTitle || input.title || "BriefReady Report";
-  const reportLabel = reportType === "client" ? "Client-Ready Project Brief" : "Developer Technical Specification";
+  const reportLabel = REPORT_TYPE_META[reportType]?.label || "Client-Ready Project Brief";
   const versionLabel = customizations?.versionLabel?.trim() || "v1.0";
   const dateStr = (/* @__PURE__ */ new Date()).toLocaleDateString("en-US", {
     year: "numeric",
@@ -1964,11 +2557,11 @@ async function generateReportDocxBuffer(params) {
     children.push(
       new Paragraph({
         spacing: { before: 600, after: 120 },
-        children: [new TextRun({ text: "BriefReady", bold: true, size: 28, color: "1E3A8A" })]
+        children: [new TextRun({ text: "BriefReady", bold: true, size: 28, color: accentColor })]
       }),
       new Paragraph({
         spacing: { after: 160 },
-        children: [new TextRun({ text: reportLabel.toUpperCase(), bold: true, size: 20, color: "1D4ED8" })]
+        children: [new TextRun({ text: reportLabel.toUpperCase(), bold: true, size: 20, color: accentColor })]
       }),
       new Paragraph({
         heading: HeadingLevel.TITLE,
@@ -2176,6 +2769,20 @@ async function generateReportDocxBuffer(params) {
           ) : new Paragraph({ children: [new TextRun({ text: "No database entities defined.", italics: true })] })
         );
         break;
+      case "apiRequirements":
+        children.push(
+          analysis.apiRequirements?.length ? makeTable(
+            ["Method", "Endpoint", "Purpose", "Auth", "Payload"],
+            analysis.apiRequirements.map((a) => [
+              a.method,
+              a.endpoint,
+              a.purpose,
+              a.authRequired,
+              a.payloadSummary
+            ])
+          ) : new Paragraph({ children: [new TextRun({ text: "No API endpoints defined.", italics: true })] })
+        );
+        break;
       case "securityRequirements":
         children.push(
           analysis.securityRequirements.length ? makeTable(
@@ -2333,35 +2940,120 @@ async function generateReportDocxBuffer(params) {
 }
 
 // server.ts
+function getFirebaseProjectId() {
+  try {
+    const cfgPath = path2.resolve(process.cwd(), "firebase-applet-config.json");
+    if (fs4.existsSync(cfgPath)) {
+      const cfg = JSON.parse(fs4.readFileSync(cfgPath, "utf8"));
+      return cfg?.projectId;
+    }
+  } catch {
+  }
+  return process.env.VITE_FIREBASE_PROJECT_ID;
+}
+var fbProjectId = getFirebaseProjectId();
+var adminApp = fbProjectId ? getApps().length ? getApp() : initializeApp({ projectId: fbProjectId }) : null;
+async function attachOptionalFirebaseUser(req, _res, next) {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith("Bearer ") && adminApp) {
+    const token = authHeader.slice(7).trim();
+    if (token) {
+      try {
+        const decoded = await getAuth(adminApp).verifyIdToken(token);
+        req.authUid = decoded.uid;
+      } catch {
+      }
+    }
+  }
+  next();
+}
 var app = express();
+app.set("trust proxy", 1);
 var PORT = Number(process.env.PORT) || 3e3;
 app.use(express.json({ limit: "10mb" }));
+app.use(attachOptionalFirebaseUser);
+var aiRateLimiter = rateLimit({
+  windowMs: 10 * 60 * 1e3,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many AI requests. Please wait a few minutes before trying again." }
+});
+var uploadRateLimiter = rateLimit({
+  windowMs: 10 * 60 * 1e3,
+  max: 25,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many document uploads. Please wait a few minutes before retrying." }
+});
 var upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 }
-  // 10MB max
 });
+var ALLOWED_REPORT_TYPES = /* @__PURE__ */ new Set([
+  "client",
+  "developer",
+  "full",
+  "checklist",
+  "clarification"
+]);
+function normalizeReportType(val) {
+  if (typeof val === "string" && ALLOWED_REPORT_TYPES.has(val)) {
+    return val;
+  }
+  return "client";
+}
+function validateUploadedFileBuffer(ext, mimetype, buf) {
+  if (!buf || buf.length === 0) {
+    return "Uploaded file is empty.";
+  }
+  if (ext === ".pdf") {
+    const header = buf.subarray(0, 5).toString("ascii");
+    if (header !== "%PDF-") {
+      return "Invalid PDF file signature. Please upload a valid PDF document.";
+    }
+    return null;
+  }
+  if (ext === ".docx") {
+    const isZip = buf.length >= 4 && buf[0] === 80 && buf[1] === 75;
+    if (!isZip) {
+      return "Invalid DOCX file signature. Please upload a valid Word (.docx) document.";
+    }
+    return null;
+  }
+  if (ext === ".txt" || ext === ".md") {
+    if (mimetype && !mimetype.startsWith("text/") && mimetype !== "application/octet-stream" && mimetype !== "text/markdown") {
+      return "Unsupported MIME type for text/markdown upload.";
+    }
+    if (buf.includes(0)) {
+      return "Binary data detected in text/markdown file.";
+    }
+    return null;
+  }
+  return "Unsupported file format. Upload PDF, DOCX, TXT, or MD.";
+}
 app.get("/api/health", (_req, res) => {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   const aiConfigured = Boolean(apiKey && apiKey !== "MY_GEMINI_API_KEY");
   res.json({
     ok: true,
     aiConfigured,
-    storageMode: "local-workspace",
+    storageMode: fbProjectId ? "cloud-firestore" : "local-workspace",
     pdfEngine: findChromiumExecutable() ? "chromium-a4" : "pdfkit-fallback"
   });
 });
-app.get("/api/projects", (_req, res) => {
+app.get("/api/projects", (req, res) => {
   try {
-    const projects = readAllProjects();
+    const all = readAllProjects();
+    const projects = req.authUid ? all.filter((p) => !p.ownerUid || p.ownerUid === req.authUid) : all.filter((p) => !p.ownerUid);
     res.json({ projects });
-  } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : "Failed to load projects" });
+  } catch {
+    res.status(500).json({ error: "Failed to load projects" });
   }
 });
 app.get("/api/projects/:id", (req, res) => {
   const project = getProjectById(req.params.id);
-  if (!project) {
+  if (!project || project.ownerUid && project.ownerUid !== req.authUid) {
     res.status(404).json({ error: "Project not found" });
     return;
   }
@@ -2374,10 +3066,18 @@ app.post("/api/projects", (req, res) => {
       res.status(400).json({ error: "Invalid project payload" });
       return;
     }
-    const saved = upsertProject(record);
+    const existing = getProjectById(record.id);
+    if (existing?.ownerUid && existing.ownerUid !== req.authUid) {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+    const saved = upsertProject({
+      ...record,
+      ownerUid: req.authUid || record.ownerUid
+    });
     res.json({ project: saved });
-  } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : "Failed to save project" });
+  } catch {
+    res.status(500).json({ error: "Failed to save project" });
   }
 });
 app.put("/api/projects/:id", (req, res) => {
@@ -2387,13 +3087,26 @@ app.put("/api/projects/:id", (req, res) => {
       res.status(400).json({ error: "Mismatched project ID" });
       return;
     }
-    const saved = upsertProject(record);
+    const existing = getProjectById(record.id);
+    if (existing?.ownerUid && existing.ownerUid !== req.authUid) {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+    const saved = upsertProject({
+      ...record,
+      ownerUid: req.authUid || record.ownerUid
+    });
     res.json({ project: saved });
-  } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : "Failed to update project" });
+  } catch {
+    res.status(500).json({ error: "Failed to update project" });
   }
 });
 app.delete("/api/projects/:id", (req, res) => {
+  const existing = getProjectById(req.params.id);
+  if (!existing || existing.ownerUid && existing.ownerUid !== req.authUid) {
+    res.status(404).json({ error: "Project not found" });
+    return;
+  }
   const deleted = deleteProjectById(req.params.id);
   if (!deleted) {
     res.status(404).json({ error: "Project not found" });
@@ -2418,12 +3131,42 @@ app.get("/api/share/:token", (req, res) => {
     }
   });
 });
-app.post("/api/analyze", async (req, res) => {
+app.post("/api/brief-review", aiRateLimiter, async (req, res) => {
+  try {
+    const clientRequestText = typeof req.body?.clientRequestText === "string" ? req.body.clientRequestText.trim() : "";
+    if (clientRequestText.length < 10) {
+      res.status(400).json({
+        error: "Please paste a client request of at least 10 characters to review."
+      });
+      return;
+    }
+    if (clientRequestText.length > 25e3) {
+      res.status(400).json({
+        error: "Client request exceeds the 25,000-character limit."
+      });
+      return;
+    }
+    const review = await analyzeBriefReviewWithAI(clientRequestText);
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ review });
+  } catch (err) {
+    const status = err.statusCode || 500;
+    const message = err instanceof Error ? err.message : "Brief review analysis failed";
+    res.status(status).json({ error: message });
+  }
+});
+app.post("/api/analyze", aiRateLimiter, async (req, res) => {
   try {
     const input = req.body;
     if (!input || typeof input.description !== "string" || input.description.trim().length < 5) {
       res.status(400).json({
         error: "Please provide a project description of at least 5 characters."
+      });
+      return;
+    }
+    if (input.description.length > 35e3) {
+      res.status(400).json({
+        error: "Project description exceeds the 35,000-character limit."
       });
       return;
     }
@@ -2435,7 +3178,7 @@ app.post("/api/analyze", async (req, res) => {
     res.status(status).json({ error: message });
   }
 });
-app.post("/api/reanalyze", async (req, res) => {
+app.post("/api/reanalyze", aiRateLimiter, async (req, res) => {
   try {
     const { input, previousAnalysis, clientQuestions } = req.body;
     if (!input || !previousAnalysis || !Array.isArray(clientQuestions)) {
@@ -2450,7 +3193,7 @@ app.post("/api/reanalyze", async (req, res) => {
     res.status(status).json({ error: message });
   }
 });
-app.post("/api/regenerate-section", async (req, res) => {
+app.post("/api/regenerate-section", aiRateLimiter, async (req, res) => {
   try {
     const { input, currentAnalysis, sectionKey, feedback } = req.body;
     if (!input || !currentAnalysis || !sectionKey) {
@@ -2465,7 +3208,27 @@ app.post("/api/regenerate-section", async (req, res) => {
     res.status(status).json({ error: message });
   }
 });
-app.post("/api/extract-document", upload.single("file"), async (req, res) => {
+app.post("/api/chat", aiRateLimiter, async (req, res) => {
+  try {
+    const { input, analysis, history, question } = req.body;
+    if (!input || !analysis || typeof question !== "string" || !question.trim()) {
+      res.status(400).json({ error: "Project context and a non-empty question are required." });
+      return;
+    }
+    const reply = await analystChatAI({
+      input,
+      analysis,
+      history: Array.isArray(history) ? history : [],
+      question: question.trim().slice(0, 4e3)
+    });
+    res.json({ reply });
+  } catch (err) {
+    const status = err.statusCode || 500;
+    const message = err instanceof Error ? err.message : "AI Business Analyst chat failed";
+    res.status(status).json({ error: message });
+  }
+});
+app.post("/api/extract-document", uploadRateLimiter, upload.single("file"), async (req, res) => {
   try {
     const file = req.file;
     if (!file) {
@@ -2473,6 +3236,11 @@ app.post("/api/extract-document", upload.single("file"), async (req, res) => {
       return;
     }
     const ext = path2.extname(file.originalname).toLowerCase();
+    const validationErr = validateUploadedFileBuffer(ext, file.mimetype, file.buffer);
+    if (validationErr) {
+      res.status(400).json({ error: validationErr });
+      return;
+    }
     let extracted = "";
     if (ext === ".txt" || ext === ".md") {
       extracted = file.buffer.toString("utf8");
@@ -2482,9 +3250,6 @@ app.post("/api/extract-document", upload.single("file"), async (req, res) => {
     } else if (ext === ".pdf") {
       const result = await extractPdfText(new Uint8Array(file.buffer), { mergePages: true });
       extracted = Array.isArray(result.text) ? result.text.join("\n\n") : String(result.text ?? "");
-    } else {
-      res.status(400).json({ error: "Unsupported file format. Upload PDF, DOCX, TXT, or MD." });
-      return;
     }
     const cleaned = extracted.replace(/\r\n/g, "\n").trim();
     if (!cleaned) {
@@ -2511,10 +3276,11 @@ app.post("/api/export/pdf", async (req, res) => {
       res.status(400).json({ error: "Missing project data for PDF export." });
       return;
     }
+    const safeReportType = normalizeReportType(reportType);
     const buffer = await generateReportPdfBuffer({
       input,
       analysis,
-      reportType: reportType === "developer" ? "developer" : "client",
+      reportType: safeReportType,
       customizations,
       includeCoverPage: includeCoverPage !== false,
       includeToc: includeToc !== false
@@ -2523,7 +3289,7 @@ app.post("/api/export/pdf", async (req, res) => {
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader(
       "Content-Disposition",
-      `attachment; filename="${safeTitle || "briefready"}-${reportType || "client"}.pdf"`
+      `attachment; filename="${safeTitle || "briefready"}-${safeReportType}.pdf"`
     );
     res.send(buffer);
   } catch (err) {
@@ -2539,10 +3305,11 @@ app.post("/api/export/docx", async (req, res) => {
       res.status(400).json({ error: "Missing project data for DOCX export." });
       return;
     }
+    const safeReportType = normalizeReportType(reportType);
     const buffer = await generateReportDocxBuffer({
       input,
       analysis,
-      reportType: reportType === "developer" ? "developer" : "client",
+      reportType: safeReportType,
       customizations,
       includeCoverPage: includeCoverPage !== false,
       includeToc: includeToc !== false
@@ -2554,7 +3321,7 @@ app.post("/api/export/docx", async (req, res) => {
     );
     res.setHeader(
       "Content-Disposition",
-      `attachment; filename="${safeTitle || "briefready"}-${reportType || "client"}.docx"`
+      `attachment; filename="${safeTitle || "briefready"}-${safeReportType}.docx"`
     );
     res.send(buffer);
   } catch (err) {

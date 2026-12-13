@@ -7,6 +7,7 @@ import type {
   ReportType,
 } from '../src/types/briefready.ts';
 import {
+  REPORT_TYPE_META,
   SECTION_LABELS,
   getOrderedSectionsForReport,
 } from '../src/types/briefready.ts';
@@ -107,8 +108,7 @@ export function buildReportHtml(params: {
 
   const orderedSections = getOrderedSectionsForReport(reportType, customizations);
   const docTitle = customizations?.reportTitleOverride?.trim() || analysis.projectTitle || input.title;
-  const reportLabel =
-    reportType === 'client' ? 'Client-Ready Project Brief' : 'Developer Technical Specification';
+  const reportLabel = REPORT_TYPE_META[reportType]?.label || 'Client-Ready Project Brief';
   const versionLabel = customizations?.versionLabel?.trim() || 'v1.0';
   const dateStr = new Date().toLocaleDateString('en-US', {
     year: 'numeric',

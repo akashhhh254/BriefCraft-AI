@@ -34,44 +34,44 @@ interface BriefReviewViewProps {
 
 function renderHighlightedText(sourceText: string, evidence: string, isVerified: boolean) {
   if (!evidence || !isVerified) {
-    return <span className="text-[#172033]">{sourceText}</span>;
+    return <span className="text-slate-900 dark:text-slate-100">{sourceText}</span>;
   }
   const idx = sourceText.indexOf(evidence);
   if (idx === -1) {
-    return <span className="text-[#172033]">{sourceText}</span>;
+    return <span className="text-slate-900 dark:text-slate-100">{sourceText}</span>;
   }
   const before = sourceText.slice(0, idx);
   const match = sourceText.slice(idx, idx + evidence.length);
   const after = sourceText.slice(idx + evidence.length);
   return (
     <>
-      <span className="text-[#475467]">{before}</span>
-      <mark className="rounded bg-[#FEF0C7] px-1 py-0.5 font-semibold text-[#172033] ring-1 ring-[#F79009]">
+      <span className="text-slate-600 dark:text-slate-300">{before}</span>
+      <mark className="rounded bg-amber-100 dark:bg-amber-900/60 px-1 py-0.5 font-semibold text-slate-900 dark:text-amber-100 ring-1 ring-amber-500">
         {match}
       </mark>
-      <span className="text-[#475467]">{after}</span>
+      <span className="text-slate-600 dark:text-slate-300">{after}</span>
     </>
   );
 }
 
 function riskBadgeClasses(priority: BriefReviewRiskPriority): string {
   if (priority === 'High') {
-    return 'bg-[#FEF3F2] text-[#B42318] border-[#FECDCA]';
+    return 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border-red-200 dark:border-red-900';
   }
   if (priority === 'Medium') {
-    return 'bg-[#FFFAEB] text-[#B54708] border-[#FEDF89]';
+    return 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-900';
   }
-  return 'bg-[#F7F8FA] text-[#475467] border-[#E4E7EC]';
+  return 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700';
 }
 
 function confidenceBadgeClasses(confidence: 'High' | 'Medium' | 'Low'): string {
   if (confidence === 'High') {
-    return 'bg-[#ECFDF3] text-[#067647] border-[#ABEFC6]';
+    return 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900';
   }
   if (confidence === 'Medium') {
-    return 'bg-[#EEF3FF] text-[#2447A8] border-[#C7D7FE]';
+    return 'bg-[#EEF3FF] dark:bg-blue-950/60 text-[#2447A8] dark:text-blue-300 border-[#C7D7FE] dark:border-blue-800';
   }
-  return 'bg-[#F7F8FA] text-[#475467] border-[#E4E7EC]';
+  return 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700';
 }
 
 export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
@@ -230,14 +230,14 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
               <span className="inline-flex items-center rounded-md bg-[#2447A8] px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white">
                 BriefReady
               </span>
-              <span className="text-xs font-medium text-[#667085]">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Project Brief Review &amp; Requirement Clarification
               </span>
             </div>
-            <h1 className="font-display text-xl sm:text-2xl font-bold text-[#172033] tracking-tight">
+            <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
               Turn Vague Client Requests into Verified Briefs
             </h1>
-            <p className="text-sm text-[#475467] max-w-2xl">
+            <p className="text-sm text-slate-600 dark:text-slate-300 max-w-2xl">
               Separate verbatim facts from subjective assumptions, uncover critical project gaps,
               and generate prioritized client questions with a ready-to-send brief.
             </p>
@@ -262,7 +262,7 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#2447A8] text-xs font-semibold text-white tabular-nums">
               1
             </span>
-            <h2 className="font-display text-base font-bold text-[#172033]">
+            <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
               Client Request Input
             </h2>
           </div>
@@ -271,7 +271,7 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
               type="button"
               onClick={handleLoadSample}
               disabled={isAnalyzing}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-[#EEF3FF] px-3 py-1.5 text-xs font-semibold text-[#2447A8] hover:bg-[#DCE6FF] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-[#EEF3FF] dark:bg-blue-950/40 px-3 py-1.5 text-xs font-semibold text-[#2447A8] dark:text-blue-400 hover:bg-[#DCE6FF] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
             >
               <Sparkles className="h-3.5 w-3.5" />
               <span>Load Sample Request</span>
@@ -280,7 +280,7 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
               <button
                 type="button"
                 onClick={() => setClientInput('')}
-                className="inline-flex items-center rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#475467] hover:text-[#172033] hover:bg-[#F7F8FA] cursor-pointer"
+                className="inline-flex items-center rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
                 Clear
               </button>
@@ -325,8 +325,8 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
         )}
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
-          <div className="flex items-center gap-2 text-xs text-[#475467]">
-            <ShieldCheck className="h-4 w-4 text-[#2447A8] shrink-0" />
+          <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+            <ShieldCheck className="h-4 w-4 text-[#2447A8] dark:text-blue-400 shrink-0" />
             <span>
               Privacy note: Client text is processed ephemerally via an AI provider and is not
               stored permanently.
@@ -360,18 +360,18 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
           className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse"
         >
           <div className="lg:col-span-7 br-card p-6 space-y-4">
-            <div className="h-5 w-48 rounded bg-[#E4E7EC]" />
+            <div className="h-5 w-48 rounded bg-slate-200 dark:bg-slate-800" />
             <div className="grid grid-cols-3 gap-3">
-              <div className="h-16 rounded-lg bg-[#F7F8FA] border border-[#E4E7EC]" />
-              <div className="h-16 rounded-lg bg-[#F7F8FA] border border-[#E4E7EC]" />
-              <div className="h-16 rounded-lg bg-[#F7F8FA] border border-[#E4E7EC]" />
+              <div className="h-16 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800" />
+              <div className="h-16 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800" />
+              <div className="h-16 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800" />
             </div>
-            <div className="h-24 rounded-lg bg-[#F7F8FA] border border-[#E4E7EC]" />
-            <div className="h-24 rounded-lg bg-[#F7F8FA] border border-[#E4E7EC]" />
+            <div className="h-24 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800" />
+            <div className="h-24 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800" />
           </div>
           <div className="lg:col-span-5 br-card p-6 space-y-4">
-            <div className="h-5 w-40 rounded bg-[#E4E7EC]" />
-            <div className="h-32 rounded-lg bg-[#F7F8FA] border border-[#E4E7EC]" />
+            <div className="h-5 w-40 rounded bg-slate-200 dark:bg-slate-800" />
+            <div className="h-32 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800" />
           </div>
         </section>
       )}
@@ -384,10 +384,10 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
             <button
               type="button"
               onClick={() => setActiveTab('confirmed')}
-              className={`rounded-xl border p-4 text-left transition-colors cursor-pointer bg-white ${
+              className={`rounded-xl border p-4 text-left transition-colors cursor-pointer bg-white dark:bg-[#131b2b] ${
                 activeTab === 'confirmed'
                   ? 'border-[#2447A8] ring-2 ring-[#2447A8]/15'
-                  : 'border-[#E4E7EC] hover:border-[#D0D5DD]'
+                  : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:border-slate-700'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -395,11 +395,11 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                   <CheckCircle2 className="h-4 w-4" />
                   Confirmed
                 </span>
-                <span className="font-mono text-xl font-bold text-[#172033] tabular-nums">
+                <span className="font-mono text-xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                   {result.confirmed.length}
                 </span>
               </div>
-              <p className="mt-1.5 text-xs text-[#475467]">
+              <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300">
                 Verified verbatim in source text · High confidence
               </p>
             </button>
@@ -407,10 +407,10 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
             <button
               type="button"
               onClick={() => setActiveTab('unclear')}
-              className={`rounded-xl border p-4 text-left transition-colors cursor-pointer bg-white ${
+              className={`rounded-xl border p-4 text-left transition-colors cursor-pointer bg-white dark:bg-[#131b2b] ${
                 activeTab === 'unclear'
                   ? 'border-[#2447A8] ring-2 ring-[#2447A8]/15'
-                  : 'border-[#E4E7EC] hover:border-[#D0D5DD]'
+                  : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:border-slate-700'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -418,11 +418,11 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                   <AlertTriangle className="h-4 w-4" />
                   Unclear
                 </span>
-                <span className="font-mono text-xl font-bold text-[#172033] tabular-nums">
+                <span className="font-mono text-xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                   {result.unclear.length}
                 </span>
               </div>
-              <p className="mt-1.5 text-xs text-[#475467]">
+              <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300">
                 Vague, subjective, or unverified claims
               </p>
             </button>
@@ -430,10 +430,10 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
             <button
               type="button"
               onClick={() => setActiveTab('missing')}
-              className={`rounded-xl border p-4 text-left transition-colors cursor-pointer bg-white ${
+              className={`rounded-xl border p-4 text-left transition-colors cursor-pointer bg-white dark:bg-[#131b2b] ${
                 activeTab === 'missing'
                   ? 'border-[#2447A8] ring-2 ring-[#2447A8]/15'
-                  : 'border-[#E4E7EC] hover:border-[#D0D5DD]'
+                  : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:border-slate-700'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -441,11 +441,11 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                   <HelpCircle className="h-4 w-4" />
                   Missing
                 </span>
-                <span className="font-mono text-xl font-bold text-[#172033] tabular-nums">
+                <span className="font-mono text-xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                   {result.missing.length}
                 </span>
               </div>
-              <p className="mt-1.5 text-xs text-[#475467]">
+              <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300">
                 Essential details omitted · High priority
               </p>
             </button>
@@ -454,16 +454,16 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
           {/* 3-Category Classification & Verbatim Evidence Viewer */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <section className="lg:col-span-7 br-card overflow-hidden">
-              <div className="border-b border-[#E4E7EC] px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="border-b border-slate-200 dark:border-slate-800 px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#2447A8] text-xs font-semibold text-white tabular-nums">
                     2
                   </span>
                   <div>
-                    <h2 className="font-display text-base font-bold text-[#172033]">
+                    <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
                       Requirement Classification
                     </h2>
-                    <p className="text-xs text-[#475467]">
+                    <p className="text-xs text-slate-600 dark:text-slate-300">
                       Detected type: {result.projectTypeDetected}
                       {result.validationStats.downgradedCount > 0 &&
                         ` · ${result.validationStats.downgradedCount} unverified quote downgraded to Unclear`}
@@ -475,7 +475,7 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                 <div
                   role="tablist"
                   aria-label="Requirement classification tabs"
-                  className="inline-flex rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] p-0.5"
+                  className="inline-flex rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-0.5"
                 >
                   {(
                     [
@@ -495,13 +495,13 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                         className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           selected
                             ? 'bg-[#2447A8] text-white'
-                            : 'text-[#475467] hover:text-[#172033]'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                         }`}
                       >
                         <span>{tab.label}</span>
                         <span
                           className={`font-mono text-[11px] tabular-nums ${
-                            selected ? 'text-[#DCE6FF]' : 'text-[#667085]'
+                            selected ? 'text-[#DCE6FF]' : 'text-slate-500 dark:text-slate-400'
                           }`}
                         >
                           {tab.count}
@@ -516,7 +516,7 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                 {activeTab === 'confirmed' && (
                   <>
                     {result.confirmed.length === 0 ? (
-                      <div className="rounded-lg border border-dashed border-[#D0D5DD] p-6 text-center text-xs text-[#475467]">
+                      <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs text-slate-600 dark:text-slate-300">
                         No requirements had a verbatim matching statement in the original text.
                         Check the Unclear tab for unverified or subjective statements.
                       </div>
@@ -558,8 +558,8 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                             }}
                             className={`rounded-lg border p-3.5 transition-colors cursor-pointer ${
                               isSelected
-                                ? 'border-[#2447A8] bg-[#EEF3FF]'
-                                : 'border-[#E4E7EC] bg-white hover:border-[#D0D5DD]'
+                                ? 'border-[#2447A8] bg-[#EEF3FF] dark:bg-blue-950/40'
+                                : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131b2b] hover:border-slate-300 dark:border-slate-700'
                             }`}
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -575,11 +575,11 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                                 {item.confidence} Confidence
                               </span>
                             </div>
-                            <p className="mt-2 text-sm font-semibold text-[#172033]">
+                            <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
                               {item.requirement}
                             </p>
-                            <div className="mt-2 flex items-start gap-1.5 text-xs text-[#475467] bg-[#F7F8FA] rounded px-2.5 py-1.5 border border-[#E4E7EC]">
-                              <Quote className="h-3.5 w-3.5 text-[#2447A8] shrink-0 mt-0.5" />
+                            <div className="mt-2 flex items-start gap-1.5 text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/60 rounded px-2.5 py-1.5 border border-slate-200 dark:border-slate-800">
+                              <Quote className="h-3.5 w-3.5 text-[#2447A8] dark:text-blue-400 shrink-0 mt-0.5" />
                               <span className="italic">“{item.evidence}”</span>
                             </div>
                           </div>
@@ -592,7 +592,7 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                 {activeTab === 'unclear' && (
                   <>
                     {result.unclear.length === 0 ? (
-                      <div className="rounded-lg border border-dashed border-[#D0D5DD] p-6 text-center text-xs text-[#475467]">
+                      <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs text-slate-600 dark:text-slate-300">
                         No vague or ambiguous statements detected.
                       </div>
                     ) : (
@@ -633,8 +633,8 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                             }}
                             className={`rounded-lg border p-3.5 transition-colors cursor-pointer ${
                               isSelected
-                                ? 'border-[#2447A8] bg-[#EEF3FF]'
-                                : 'border-[#E4E7EC] bg-white hover:border-[#D0D5DD]'
+                                ? 'border-[#2447A8] bg-[#EEF3FF] dark:bg-blue-950/40'
+                                : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131b2b] hover:border-slate-300 dark:border-slate-700'
                             }`}
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -659,17 +659,17 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                                 </span>
                               </div>
                             </div>
-                            <p className="mt-2 text-sm font-semibold text-[#172033]">
+                            <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
                               {item.statement}
                             </p>
-                            <p className="mt-1 text-xs text-[#475467]">{item.issue}</p>
+                            <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{item.issue}</p>
                             {item.verificationNote && (
                               <p className="mt-1.5 text-[11px] font-semibold text-[#B54708]">
                                 {item.verificationNote}
                               </p>
                             )}
                             {item.evidence && (
-                              <div className="mt-2 flex items-start gap-1.5 text-xs text-[#475467] bg-[#F7F8FA] rounded px-2.5 py-1.5 border border-[#E4E7EC]">
+                              <div className="mt-2 flex items-start gap-1.5 text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/60 rounded px-2.5 py-1.5 border border-slate-200 dark:border-slate-800">
                                 <Quote className="h-3.5 w-3.5 text-[#B54708] shrink-0 mt-0.5" />
                                 <span className="italic">“{item.evidence}”</span>
                               </div>
@@ -684,14 +684,14 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                 {activeTab === 'missing' && (
                   <>
                     {result.missing.length === 0 ? (
-                      <div className="rounded-lg border border-dashed border-[#D0D5DD] p-6 text-center text-xs text-[#475467]">
+                      <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs text-slate-600 dark:text-slate-300">
                         No critical missing project details identified.
                       </div>
                     ) : (
                       result.missing.map((item) => (
                         <div
                           key={item.id}
-                          className="rounded-lg border border-[#E4E7EC] bg-white p-3.5"
+                          className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131b2b] p-3.5"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-1 rounded border border-[#FECDCA] bg-[#FEF3F2] px-2 py-0.5 text-[11px] font-semibold text-[#B42318]">
@@ -706,8 +706,8 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                               {item.priority} Priority
                             </span>
                           </div>
-                          <p className="mt-2 text-sm font-semibold text-[#172033]">{item.gap}</p>
-                          <p className="mt-1 text-xs text-[#475467]">{item.reason}</p>
+                          <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-slate-100">{item.gap}</p>
+                          <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{item.reason}</p>
                         </div>
                       ))
                     )}
@@ -722,25 +722,25 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
               className="lg:col-span-5 br-card p-5 space-y-3 lg:sticky lg:top-20"
             >
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-display text-sm font-bold text-[#172033]">
+                <h3 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">
                   Source Evidence Inspector
                 </h3>
                 {pinnedEvidence && (
                   <button
                     type="button"
                     onClick={() => setPinnedEvidence(null)}
-                    className="text-xs font-semibold text-[#2447A8] hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-[#2447A8] dark:text-blue-400 hover:underline cursor-pointer"
                   >
                     Clear selection
                   </button>
                 )}
               </div>
-              <p className="text-xs text-[#475467]">
+              <p className="text-xs text-slate-600 dark:text-slate-300">
                 Hover or click any Confirmed or Unclear requirement to highlight its exact matching
                 phrase in the original request.
               </p>
 
-              <div className="rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] p-4 text-sm leading-relaxed text-[#172033] whitespace-pre-wrap">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-4 text-sm leading-relaxed text-slate-900 dark:text-slate-100 whitespace-pre-wrap">
                 {activeEvidence
                   ? renderHighlightedText(
                       result.clientText,
@@ -751,8 +751,8 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
               </div>
 
               {activeEvidence ? (
-                <div className="rounded-lg border border-[#E4E7EC] bg-white px-3 py-2.5 text-xs space-y-1">
-                  <p className="font-semibold text-[#172033]">
+                <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131b2b] px-3 py-2.5 text-xs space-y-1">
+                  <p className="font-semibold text-slate-900 dark:text-slate-100">
                     Inspecting: {activeEvidence.label}
                   </p>
                   {activeEvidence.verified ? (
@@ -766,7 +766,7 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                   )}
                 </div>
               ) : (
-                <div className="rounded-lg border border-dashed border-[#D0D5DD] px-3 py-2.5 text-xs text-[#667085]">
+                <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 px-3 py-2.5 text-xs text-slate-500 dark:text-slate-400">
                   Tip: Select a requirement card on the left to inspect its source evidence.
                 </div>
               )}
@@ -781,10 +781,10 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                   3
                 </span>
                 <div>
-                  <h2 className="font-display text-base font-bold text-[#172033]">
+                  <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
                     Smart Client Clarification Questions
                   </h2>
-                  <p className="text-xs text-[#475467]">
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
                     One focused question per gap, ranked with High-risk items first.
                   </p>
                 </div>
@@ -813,11 +813,11 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
             </div>
 
             {result.questions.length === 0 ? (
-              <p className="text-xs text-[#667085]">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 No clarification questions generated.
               </p>
             ) : (
-              <div className="divide-y divide-[#E4E7EC] rounded-lg border border-[#E4E7EC] bg-white">
+              <div className="divide-y divide-slate-200 dark:divide-slate-800 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131b2b]">
                 {result.questions.map((q, index) => (
                   <div
                     key={q.id}
@@ -825,7 +825,7 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                   >
                     <div className="space-y-1.5 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-[#667085] tabular-nums">
+                        <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                           Q{String(index + 1).padStart(2, '0')}
                         </span>
                         <span
@@ -835,16 +835,16 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                         >
                           {q.riskPriority} Risk
                         </span>
-                        <span className="text-xs font-medium text-[#475467]">{q.gapRef}</span>
+                        <span className="text-xs font-medium text-slate-600 dark:text-slate-300">{q.gapRef}</span>
                       </div>
-                      <p className="text-sm font-semibold text-[#172033]">{q.question}</p>
-                      <p className="text-xs text-[#475467]">{q.whyNeeded}</p>
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{q.question}</p>
+                      <p className="text-xs text-slate-600 dark:text-slate-300">{q.whyNeeded}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => copyToClipboard(q.question, q.id, 'Question')}
                       aria-label={`Copy question ${index + 1}`}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs font-medium text-[#172033] hover:bg-[#F7F8FA] whitespace-nowrap shrink-0 cursor-pointer self-start"
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131b2b] px-2.5 py-1.5 text-xs font-medium text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:bg-slate-900/60 whitespace-nowrap shrink-0 cursor-pointer self-start"
                     >
                       {copiedId === q.id ? (
                         <>
@@ -872,10 +872,10 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                   4
                 </span>
                 <div>
-                  <h2 className="font-display text-base font-bold text-[#172033]">
+                  <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
                     Final Editable Brief &amp; Deliverables Checklist
                   </h2>
-                  <p className="text-xs text-[#475467]">
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
                     Refine any section directly below before copying the brief for your team or
                     client.
                   </p>
@@ -922,8 +922,8 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
             {/* Confirmed Deliverables Checklist */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#172033]">
-                  <ListChecks className="h-3.5 w-3.5 text-[#2447A8]" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100">
+                  <ListChecks className="h-3.5 w-3.5 text-[#2447A8] dark:text-blue-400" />
                   Confirmed Deliverables (
                   <span className="font-mono tabular-nums">
                     {editableBrief.confirmedDeliverables.filter((d) => d.checked).length}/
@@ -937,7 +937,7 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                 {editableBrief.confirmedDeliverables.map((item) => (
                   <div
                     key={item.id}
-                    className="flex items-center gap-2.5 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-3 py-2"
+                    className="flex items-center gap-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 px-3 py-2"
                   >
                     <input
                       type="checkbox"
@@ -955,7 +955,7 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                             : prev
                         )
                       }
-                      className="h-4 w-4 rounded border-[#D0D5DD] accent-[#2447A8] cursor-pointer"
+                      className="h-4 w-4 rounded border-slate-300 dark:border-slate-700 accent-[#2447A8] cursor-pointer"
                     />
                     <input
                       type="text"
@@ -975,8 +975,8 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                       }
                       className={`flex-1 min-w-0 bg-transparent text-sm focus:outline-none ${
                         item.checked
-                          ? 'line-through text-[#667085]'
-                          : 'text-[#172033]'
+                          ? 'line-through text-slate-500 dark:text-slate-400'
+                          : 'text-slate-900 dark:text-slate-100'
                       }`}
                     />
                     <button
@@ -994,7 +994,7 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                             : prev
                         )
                       }
-                      className="p-1 text-[#667085] hover:text-[#B42318] cursor-pointer"
+                      className="p-1 text-slate-500 dark:text-slate-400 hover:text-[#B42318] cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -1066,7 +1066,7 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                   {editableBrief.itemsToClarify.map((item, idx) => (
                     <div
                       key={`clarify-${idx}`}
-                      className="flex items-center gap-2 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-3 py-1.5"
+                      className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 px-3 py-1.5"
                     >
                       <input
                         type="text"
@@ -1084,7 +1084,7 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                               : prev
                           )
                         }
-                        className="flex-1 min-w-0 bg-transparent text-xs text-[#172033] focus:outline-none"
+                        className="flex-1 min-w-0 bg-transparent text-xs text-slate-900 dark:text-slate-100 focus:outline-none"
                       />
                       <button
                         type="button"
@@ -1099,7 +1099,7 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                               : prev
                           )
                         }
-                        className="p-1 text-[#667085] hover:text-[#B42318] cursor-pointer"
+                        className="p-1 text-slate-500 dark:text-slate-400 hover:text-[#B42318] cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -1144,7 +1144,7 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                   {editableBrief.awaitingClientDetails.map((item, idx) => (
                     <div
                       key={`awaiting-${idx}`}
-                      className="flex items-center gap-2 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-3 py-1.5"
+                      className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 px-3 py-1.5"
                     >
                       <input
                         type="text"
@@ -1162,7 +1162,7 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                               : prev
                           )
                         }
-                        className="flex-1 min-w-0 bg-transparent text-xs text-[#172033] focus:outline-none"
+                        className="flex-1 min-w-0 bg-transparent text-xs text-slate-900 dark:text-slate-100 focus:outline-none"
                       />
                       <button
                         type="button"
@@ -1179,7 +1179,7 @@ export function BriefReviewView({ onNotify }: BriefReviewViewProps) {
                               : prev
                           )
                         }
-                        className="p-1 text-[#667085] hover:text-[#B42318] cursor-pointer"
+                        className="p-1 text-slate-500 dark:text-slate-400 hover:text-[#B42318] cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

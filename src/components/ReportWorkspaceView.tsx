@@ -31,9 +31,13 @@ import type {
   UserSettings,
 } from '../types/briefready';
 import {
+  CHECKLIST_REPORT_SECTIONS,
+  CLARIFICATION_REPORT_SECTIONS,
   CLIENT_REPORT_SECTIONS,
+  DEFAULT_SECTION_ORDER,
   DEVELOPER_REPORT_SECTIONS,
   getOrderedSectionsForReport,
+  REPORT_TYPE_META,
   SECTION_LABELS,
 } from '../types/briefready';
 import {
@@ -101,9 +105,17 @@ export function ReportWorkspaceView({
   );
 
   const allModeSections = useMemo(() => {
-    const allowed = new Set(
-      reportType === 'client' ? CLIENT_REPORT_SECTIONS : DEVELOPER_REPORT_SECTIONS
-    );
+    const pool =
+      reportType === 'developer'
+        ? DEVELOPER_REPORT_SECTIONS
+        : reportType === 'full'
+        ? DEFAULT_SECTION_ORDER
+        : reportType === 'checklist'
+        ? CHECKLIST_REPORT_SECTIONS
+        : reportType === 'clarification'
+        ? CLARIFICATION_REPORT_SECTIONS
+        : CLIENT_REPORT_SECTIONS;
+    const allowed = new Set(pool);
     const base = customizations.sectionOrder?.length
       ? customizations.sectionOrder.filter((k) => allowed.has(k))
       : [];
@@ -138,8 +150,8 @@ export function ReportWorkspaceView({
 
   if (!analysis) {
     return (
-      <div className="mx-auto max-w-2xl rounded-xl border border-[#E4E7EC] bg-white p-8 text-center">
-        <p className="text-sm text-[#475467]">
+      <div className="mx-auto max-w-2xl br-card p-8 text-center">
+        <p className="text-sm text-slate-600 dark:text-slate-300">
           Analyze this project first before editing or exporting reports.
         </p>
       </div>
@@ -148,8 +160,7 @@ export function ReportWorkspaceView({
 
   const docTitle =
     customizations.reportTitleOverride?.trim() || analysis.projectTitle || project.input.title;
-  const reportLabel =
-    reportType === 'client' ? 'Client-Ready Project Brief' : 'Developer Technical Specification';
+  const reportLabel = REPORT_TYPE_META[reportType]?.label || 'Project Brief';
   const versionLabel = customizations.versionLabel?.trim() || 'v1.0';
   const dateStr = new Date().toLocaleDateString('en-US', {
     year: 'numeric',
@@ -160,7 +171,7 @@ export function ReportWorkspaceView({
   const getHeading = (key: string, idx: number) => {
     const custom = customizations.sectionHeadingOverrides?.[key]?.trim();
     const base = custom || SECTION_LABELS[key] || key;
-    return `${String(idx + 1).padStart(2, '0')}. ${base.replace(/^[A-Z]\.\s+/, '')}`;
+    return `${String(idx + 1).padStart(2, '0')}. ${base.replace(/^\d+\.\s+/, '')}`;
   };
 
   const updateAnalysis = (patch: Partial<AnalysisData>) => {
@@ -208,7 +219,7 @@ export function ReportWorkspaceView({
         reportType,
         template: activeTemplate,
       });
-      onNotify('success', `Downloaded ${reportType === 'client' ? 'Client-Ready' : 'Developer'} A4 PDF`);
+      onNotify('success', `Downloaded ${REPORT_TYPE_META[reportType].shortLabel} A4 PDF`);
     } catch (err) {
       onNotify('error', err instanceof Error ? err.message : 'PDF export failed');
     } finally {
@@ -234,7 +245,7 @@ export function ReportWorkspaceView({
         reportType,
         template: activeTemplate,
       });
-      onNotify('success', `Downloaded ${reportType === 'client' ? 'Client-Ready' : 'Developer'} DOCX`);
+      onNotify('success', `Downloaded ${REPORT_TYPE_META[reportType].shortLabel} DOCX`);
     } catch (err) {
       onNotify('error', err instanceof Error ? err.message : 'DOCX export failed');
     } finally {
@@ -851,7 +862,7 @@ export function ReportWorkspaceView({
     return (
       <div className="space-y-5">
         {/* Heading & Custom Note */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-4 border-b border-[#E4E7EC]">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div>
             <label htmlFor="edit-section-heading" className="br-label">
               Section Heading Override
@@ -928,7 +939,7 @@ export function ReportWorkspaceView({
         {k === 'confirmedRequirements' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#475467]">
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Editable Confirmed Requirements Table ({analysis.confirmedRequirements.length} rows)
               </span>
               <button
@@ -956,7 +967,7 @@ export function ReportWorkspaceView({
             {analysis.confirmedRequirements.map((row, idx) => (
               <div
                 key={row.id}
-                className="grid grid-cols-1 md:grid-cols-12 gap-2 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] p-3"
+                className="grid grid-cols-1 md:grid-cols-12 gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 p-3"
               >
                 <input
                   type="text"
@@ -968,7 +979,7 @@ export function ReportWorkspaceView({
                     next[idx] = { ...row, title: e.target.value };
                     updateAnalysis({ confirmedRequirements: next });
                   }}
-                  className="md:col-span-3 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] placeholder:text-[#667085] focus:border-[#2447A8] focus:outline-none"
+                  className="md:col-span-3 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-[#2447A8] focus:outline-none"
                 />
                 <input
                   type="text"
@@ -980,7 +991,7 @@ export function ReportWorkspaceView({
                     next[idx] = { ...row, description: e.target.value };
                     updateAnalysis({ confirmedRequirements: next });
                   }}
-                  className="md:col-span-4 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] placeholder:text-[#667085] focus:border-[#2447A8] focus:outline-none"
+                  className="md:col-span-4 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-[#2447A8] focus:outline-none"
                 />
                 <select
                   aria-label="Requirement priority"
@@ -990,12 +1001,12 @@ export function ReportWorkspaceView({
                     next[idx] = { ...row, priority: e.target.value as Priority };
                     updateAnalysis({ confirmedRequirements: next });
                   }}
-                  className="md:col-span-2 rounded border border-[#D0D5DD] bg-white px-2 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
+                  className="md:col-span-2 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:border-[#2447A8] focus:outline-none"
                 >
-                  <option value="Critical" className="bg-white text-[#172033]">Critical</option>
-                  <option value="High" className="bg-white text-[#172033]">High</option>
-                  <option value="Medium" className="bg-white text-[#172033]">Medium</option>
-                  <option value="Low" className="bg-white text-[#172033]">Low</option>
+                  <option value="Critical" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">Critical</option>
+                  <option value="High" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">High</option>
+                  <option value="Medium" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">Medium</option>
+                  <option value="Low" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">Low</option>
                 </select>
                 <input
                   type="text"
@@ -1007,7 +1018,7 @@ export function ReportWorkspaceView({
                     next[idx] = { ...row, evidence: e.target.value };
                     updateAnalysis({ confirmedRequirements: next });
                   }}
-                  className="md:col-span-2 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] placeholder:text-[#667085] focus:border-[#2447A8] focus:outline-none"
+                  className="md:col-span-2 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-[#2447A8] focus:outline-none"
                 />
                 <button
                   type="button"
@@ -1019,7 +1030,7 @@ export function ReportWorkspaceView({
                       ),
                     })
                   }
-                  className="md:col-span-1 flex items-center justify-center text-[#667085] hover:text-[#B42318] cursor-pointer"
+                  className="md:col-span-1 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-[#B42318] dark:hover:text-red-400 cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -1031,7 +1042,7 @@ export function ReportWorkspaceView({
         {k === 'missingRequirements' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#475467]">
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Editable Missing Requirements ({analysis.missingRequirements.length} rows)
               </span>
               <button
@@ -1058,7 +1069,7 @@ export function ReportWorkspaceView({
             {analysis.missingRequirements.map((row, idx) => (
               <div
                 key={row.id}
-                className="grid grid-cols-1 md:grid-cols-12 gap-2 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] p-3"
+                className="grid grid-cols-1 md:grid-cols-12 gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 p-3"
               >
                 <input
                   type="text"
@@ -1069,7 +1080,7 @@ export function ReportWorkspaceView({
                     next[idx] = { ...row, detail: e.target.value };
                     updateAnalysis({ missingRequirements: next });
                   }}
-                  className="md:col-span-4 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
+                  className="md:col-span-4 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:border-[#2447A8] focus:outline-none"
                 />
                 <input
                   type="text"
@@ -1080,7 +1091,7 @@ export function ReportWorkspaceView({
                     next[idx] = { ...row, reason: e.target.value };
                     updateAnalysis({ missingRequirements: next });
                   }}
-                  className="md:col-span-5 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
+                  className="md:col-span-5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:border-[#2447A8] focus:outline-none"
                 />
                 <select
                   aria-label="Missing detail importance"
@@ -1090,12 +1101,12 @@ export function ReportWorkspaceView({
                     next[idx] = { ...row, importance: e.target.value as Priority };
                     updateAnalysis({ missingRequirements: next });
                   }}
-                  className="md:col-span-2 rounded border border-[#D0D5DD] bg-white px-2 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
+                  className="md:col-span-2 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:border-[#2447A8] focus:outline-none"
                 >
-                  <option value="Critical" className="bg-white text-[#172033]">Critical</option>
-                  <option value="High" className="bg-white text-[#172033]">High</option>
-                  <option value="Medium" className="bg-white text-[#172033]">Medium</option>
-                  <option value="Low" className="bg-white text-[#172033]">Low</option>
+                  <option value="Critical" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">Critical</option>
+                  <option value="High" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">High</option>
+                  <option value="Medium" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">Medium</option>
+                  <option value="Low" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">Low</option>
                 </select>
                 <button
                   type="button"
@@ -1105,7 +1116,7 @@ export function ReportWorkspaceView({
                       missingRequirements: analysis.missingRequirements.filter((_, i) => i !== idx),
                     })
                   }
-                  className="md:col-span-1 flex items-center justify-center text-[#667085] hover:text-[#B42318] cursor-pointer"
+                  className="md:col-span-1 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-[#B42318] dark:hover:text-red-400 cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -1117,7 +1128,7 @@ export function ReportWorkspaceView({
         {k === 'functionalRequirements' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#475467]">
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Editable Functional Requirements ({analysis.functionalRequirements.length} rows)
               </span>
               <button
@@ -1146,7 +1157,7 @@ export function ReportWorkspaceView({
             {analysis.functionalRequirements.map((row, idx) => (
               <div
                 key={row.id}
-                className="grid grid-cols-1 md:grid-cols-12 gap-2 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] p-3"
+                className="grid grid-cols-1 md:grid-cols-12 gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 p-3"
               >
                 <input
                   type="text"
@@ -1157,7 +1168,7 @@ export function ReportWorkspaceView({
                     next[idx] = { ...row, code: e.target.value };
                     updateAnalysis({ functionalRequirements: next });
                   }}
-                  className="md:col-span-2 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs font-mono text-[#172033] focus:border-[#2447A8] focus:outline-none"
+                  className="md:col-span-2 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100 focus:border-[#2447A8] focus:outline-none"
                 />
                 <input
                   type="text"
@@ -1168,7 +1179,7 @@ export function ReportWorkspaceView({
                     next[idx] = { ...row, title: e.target.value };
                     updateAnalysis({ functionalRequirements: next });
                   }}
-                  className="md:col-span-3 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
+                  className="md:col-span-3 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:border-[#2447A8] focus:outline-none"
                 />
                 <input
                   type="text"
@@ -1179,7 +1190,7 @@ export function ReportWorkspaceView({
                     next[idx] = { ...row, description: e.target.value };
                     updateAnalysis({ functionalRequirements: next });
                   }}
-                  className="md:col-span-4 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
+                  className="md:col-span-4 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:border-[#2447A8] focus:outline-none"
                 />
                 <select
                   aria-label="Functional requirement priority"
@@ -1189,12 +1200,12 @@ export function ReportWorkspaceView({
                     next[idx] = { ...row, priority: e.target.value as Priority };
                     updateAnalysis({ functionalRequirements: next });
                   }}
-                  className="md:col-span-2 rounded border border-[#D0D5DD] bg-white px-2 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
+                  className="md:col-span-2 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:border-[#2447A8] focus:outline-none"
                 >
-                  <option value="Critical" className="bg-white text-[#172033]">Critical</option>
-                  <option value="High" className="bg-white text-[#172033]">High</option>
-                  <option value="Medium" className="bg-white text-[#172033]">Medium</option>
-                  <option value="Low" className="bg-white text-[#172033]">Low</option>
+                  <option value="Critical" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">Critical</option>
+                  <option value="High" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">High</option>
+                  <option value="Medium" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">Medium</option>
+                  <option value="Low" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">Low</option>
                 </select>
                 <button
                   type="button"
@@ -1206,7 +1217,7 @@ export function ReportWorkspaceView({
                       ),
                     })
                   }
-                  className="md:col-span-1 flex items-center justify-center text-[#667085] hover:text-[#B42318] cursor-pointer"
+                  className="md:col-span-1 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-[#B42318] dark:hover:text-red-400 cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -1218,7 +1229,7 @@ export function ReportWorkspaceView({
         {k === 'developmentMilestones' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#475467]">
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Editable Development Milestones ({analysis.developmentMilestones.length} phases)
               </span>
               <button
@@ -1246,7 +1257,7 @@ export function ReportWorkspaceView({
             {analysis.developmentMilestones.map((row, idx) => (
               <div
                 key={row.id}
-                className="grid grid-cols-1 md:grid-cols-12 gap-2 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] p-3"
+                className="grid grid-cols-1 md:grid-cols-12 gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 p-3"
               >
                 <input
                   type="text"
@@ -1257,7 +1268,7 @@ export function ReportWorkspaceView({
                     next[idx] = { ...row, phase: e.target.value };
                     updateAnalysis({ developmentMilestones: next });
                   }}
-                  className="md:col-span-3 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
+                  className="md:col-span-3 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:border-[#2447A8] focus:outline-none"
                 />
                 <input
                   type="text"
@@ -1271,7 +1282,7 @@ export function ReportWorkspaceView({
                     };
                     updateAnalysis({ developmentMilestones: next });
                   }}
-                  className="md:col-span-4 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
+                  className="md:col-span-4 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:border-[#2447A8] focus:outline-none"
                 />
                 <input
                   type="text"
@@ -1282,7 +1293,7 @@ export function ReportWorkspaceView({
                     next[idx] = { ...row, dependencies: e.target.value };
                     updateAnalysis({ developmentMilestones: next });
                   }}
-                  className="md:col-span-2 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
+                  className="md:col-span-2 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:border-[#2447A8] focus:outline-none"
                 />
                 <input
                   type="text"
@@ -1293,7 +1304,7 @@ export function ReportWorkspaceView({
                     next[idx] = { ...row, durationEstimate: e.target.value };
                     updateAnalysis({ developmentMilestones: next });
                   }}
-                  className="md:col-span-2 rounded border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs text-[#172033] focus:border-[#2447A8] focus:outline-none"
+                  className="md:col-span-2 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:border-[#2447A8] focus:outline-none"
                 />
                 <button
                   type="button"
@@ -1305,7 +1316,7 @@ export function ReportWorkspaceView({
                       ),
                     })
                   }
-                  className="md:col-span-1 flex items-center justify-center text-[#667085] hover:text-[#B42318] cursor-pointer"
+                  className="md:col-span-1 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-[#B42318] dark:hover:text-red-400 cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -1388,47 +1399,37 @@ export function ReportWorkspaceView({
       <div className="no-print br-card p-4 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
-            {/* Report Type Switcher */}
-            <div className="flex items-center gap-1 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setReportType('client');
-                  setCurrentPageIdx(0);
-                }}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                  reportType === 'client'
-                    ? 'bg-white text-[#172033] shadow-xs'
-                    : 'text-[#475467] hover:text-[#172033]'
-                }`}
-              >
-                Client-Ready Report
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setReportType('developer');
-                  setCurrentPageIdx(0);
-                }}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                  reportType === 'developer'
-                    ? 'bg-white text-[#172033] shadow-xs'
-                    : 'text-[#475467] hover:text-[#172033]'
-                }`}
-              >
-                Developer Technical Report
-              </button>
+            {/* 5-Mode Report Type Switcher */}
+            <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-1">
+              {(Object.keys(REPORT_TYPE_META) as ReportType[]).map((modeKey) => (
+                <button
+                  key={modeKey}
+                  type="button"
+                  title={REPORT_TYPE_META[modeKey].description}
+                  onClick={() => {
+                    setReportType(modeKey);
+                    setCurrentPageIdx(0);
+                  }}
+                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                    reportType === modeKey
+                      ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {REPORT_TYPE_META[modeKey].shortLabel}
+                </button>
+              ))}
             </div>
 
             {/* Preview vs Edit Switcher */}
-            <div className="flex items-center gap-1 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] p-1">
+            <div className="flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-1">
               <button
                 type="button"
                 onClick={() => setMode('preview')}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md whitespace-nowrap cursor-pointer ${
                   mode === 'preview'
-                    ? 'bg-white text-[#172033] shadow-xs'
-                    : 'text-[#475467] hover:text-[#172033]'
+                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Eye className="h-3.5 w-3.5" />
@@ -1439,8 +1440,8 @@ export function ReportWorkspaceView({
                 onClick={() => setMode('edit')}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md whitespace-nowrap cursor-pointer ${
                   mode === 'edit'
-                    ? 'bg-white text-[#172033] shadow-xs'
-                    : 'text-[#475467] hover:text-[#172033]'
+                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Edit3 className="h-3.5 w-3.5" />
@@ -1455,17 +1456,11 @@ export function ReportWorkspaceView({
               onChange={(e) =>
                 updateCustomizations({ template: e.target.value as ReportTemplate })
               }
-              className="rounded-lg border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#172033] focus:border-[#2447A8] focus:outline-none"
+              className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:border-[#2447A8] focus:outline-none"
             >
-              <option value="minimal" className="bg-white text-[#172033]">
-                Template: Minimal Professional
-              </option>
-              <option value="corporate" className="bg-white text-[#172033]">
-                Template: Corporate Business
-              </option>
-              <option value="developer" className="bg-white text-[#172033]">
-                Template: Developer Technical
-              </option>
+              <option value="minimal">Template: Minimal Professional</option>
+              <option value="corporate">Template: Corporate Business</option>
+              <option value="developer">Template: Developer Technical</option>
             </select>
           </div>
 
@@ -1476,8 +1471,8 @@ export function ReportWorkspaceView({
               onClick={onSaveProject}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                 hasUnsavedChanges
-                  ? 'border-[#FEDF89] bg-[#FFFAEB] text-[#B54708] hover:bg-[#FEF0C7]'
-                  : 'border-[#D0D5DD] bg-white text-[#172033] hover:bg-[#F7F8FA]'
+                  ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950'
+                  : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
               <Save className="h-3.5 w-3.5" />
@@ -1567,32 +1562,32 @@ export function ReportWorkspaceView({
 
         {/* Preview Controls */}
         {mode === 'preview' && (
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E4E7EC] text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs">
             <div className="flex flex-wrap items-center gap-4">
-              <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium text-[#172033]">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium text-slate-900 dark:text-slate-100">
                 <input
                   type="checkbox"
                   checked={includeCoverPage}
                   onChange={(e) => setIncludeCoverPage(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#D0D5DD] accent-[#2447A8]"
+                  className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 accent-[#2447A8]"
                 />
                 <span>Cover Page</span>
               </label>
-              <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium text-[#172033]">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium text-slate-900 dark:text-slate-100">
                 <input
                   type="checkbox"
                   checked={includeToc}
                   onChange={(e) => setIncludeToc(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#D0D5DD] accent-[#2447A8]"
+                  className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 accent-[#2447A8]"
                 />
                 <span>Table of Contents</span>
               </label>
-              <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium text-[#172033]">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium text-slate-900 dark:text-slate-100">
                 <input
                   type="checkbox"
                   checked={showAllPages}
                   onChange={(e) => setShowAllPages(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#D0D5DD] accent-[#2447A8]"
+                  className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 accent-[#2447A8]"
                 />
                 <span>Show All Pages</span>
               </label>
@@ -1606,11 +1601,11 @@ export function ReportWorkspaceView({
                     aria-label="Previous page"
                     disabled={currentPageIdx <= 0}
                     onClick={() => setCurrentPageIdx((i) => Math.max(0, i - 1))}
-                    className="p-1 rounded border border-[#D0D5DD] bg-white text-[#172033] hover:bg-[#F7F8FA] disabled:opacity-40 cursor-pointer"
+                    className="p-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                   </button>
-                  <span className="font-mono tabular-nums text-[#475467]">
+                  <span className="font-mono tabular-nums text-slate-600 dark:text-slate-300">
                     Page {currentPageIdx + 1} / {previewPages.length}
                   </span>
                   <button
@@ -1620,7 +1615,7 @@ export function ReportWorkspaceView({
                     onClick={() =>
                       setCurrentPageIdx((i) => Math.min(previewPages.length - 1, i + 1))
                     }
-                    className="p-1 rounded border border-[#D0D5DD] bg-white text-[#172033] hover:bg-[#F7F8FA] disabled:opacity-40 cursor-pointer"
+                    className="p-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
                   >
                     <ChevronRight className="h-3.5 w-3.5" />
                   </button>
@@ -1632,18 +1627,18 @@ export function ReportWorkspaceView({
                   type="button"
                   onClick={() => setZoom((z) => Math.max(65, z - 10))}
                   aria-label="Zoom out"
-                  className="p-1 rounded border border-[#D0D5DD] bg-white text-[#172033] hover:bg-[#F7F8FA] cursor-pointer"
+                  className="p-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <ZoomOut className="h-3.5 w-3.5" />
                 </button>
-                <span className="font-mono tabular-nums w-10 text-center text-[#172033]">
+                <span className="font-mono tabular-nums w-10 text-center text-slate-900 dark:text-slate-100">
                   {zoom}%
                 </span>
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.min(130, z + 10))}
                   aria-label="Zoom in"
-                  className="p-1 rounded border border-[#D0D5DD] bg-white text-[#172033] hover:bg-[#F7F8FA] cursor-pointer"
+                  className="p-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <ZoomIn className="h-3.5 w-3.5" />
                 </button>
@@ -1660,13 +1655,13 @@ export function ReportWorkspaceView({
           <div className="lg:col-span-4 space-y-4">
             <div className="br-card p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="font-display text-sm font-semibold text-[#172033]">
+                <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
                   Document Details
                 </h2>
                 <button
                   type="button"
                   onClick={onRestoreOriginal}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#475467] hover:text-[#B42318] cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-red-700 dark:hover:text-red-400 cursor-pointer"
                 >
                   <RotateCcw className="h-3 w-3" />
                   <span>Restore AI Content</span>
@@ -1729,8 +1724,8 @@ export function ReportWorkspaceView({
             </div>
 
             <div className="br-card p-3 space-y-1">
-              <p className="px-2 pb-1 text-xs font-semibold text-[#475467]">
-                Sections &amp; Visibility ({reportType === 'client' ? 'Client Report' : 'Developer Report'})
+              <p className="px-2 pb-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Sections &amp; Visibility ({REPORT_TYPE_META[reportType].shortLabel})
               </p>
               {allModeSections.map((key) => {
                 const isHidden = customizations.hiddenSections?.includes(key);
@@ -1740,8 +1735,8 @@ export function ReportWorkspaceView({
                     key={key}
                     className={`flex items-center justify-between gap-1 rounded-lg px-2 py-1.5 text-xs transition-colors ${
                       isSelected
-                        ? 'bg-[#2447A8] text-white font-semibold'
-                        : 'text-[#475467] hover:bg-[#F7F8FA] hover:text-[#172033]'
+                        ? 'bg-[#2447A8] dark:bg-[#3B66DF] text-white font-semibold'
+                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
                     } ${isHidden ? 'opacity-60' : ''}`}
                   >
                     <button
@@ -1759,7 +1754,7 @@ export function ReportWorkspaceView({
                       className={`p-0.5 cursor-pointer ${
                         isSelected
                           ? 'text-white/80 hover:text-white'
-                          : 'text-[#667085] hover:text-[#172033]'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       {isHidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -1772,7 +1767,7 @@ export function ReportWorkspaceView({
                       className={`p-0.5 cursor-pointer ${
                         isSelected
                           ? 'text-white/80 hover:text-white'
-                          : 'text-[#667085] hover:text-[#172033]'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       <ArrowUp className="h-3 w-3" />
@@ -1785,7 +1780,7 @@ export function ReportWorkspaceView({
                       className={`p-0.5 cursor-pointer ${
                         isSelected
                           ? 'text-white/80 hover:text-white'
-                          : 'text-[#667085] hover:text-[#172033]'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       <ArrowDown className="h-3 w-3" />
@@ -1798,7 +1793,7 @@ export function ReportWorkspaceView({
 
           {/* Active Section Editor */}
           <div className="lg:col-span-8 br-card p-5 sm:p-6">
-            <h2 className="font-display text-lg font-bold text-[#172033] mb-4">
+            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white mb-4">
               Editing: {SECTION_LABELS[selectedEditSection] || selectedEditSection}
             </h2>
             {renderEditorSection()}

@@ -1,0 +1,390 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile, workspace preferences, and theme settings.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "organization": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "roleTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["English", "Hindi", "Hinglish", "Bilingual"]
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "defaultReportType": {
+          "type": "string",
+          "enum": ["client", "developer", "full", "checklist", "clarification"]
+        },
+        "defaultTemplate": {
+          "type": "string",
+          "enum": ["minimal", "corporate", "developer"]
+        },
+        "includeCoverPage": {
+          "type": "boolean"
+        },
+        "includeToc": {
+          "type": "boolean"
+        },
+        "compactTables": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "preferredLanguage", "theme", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Owner-scoped BriefReady project brief, input metadata, AI analysis payload, and document customization settings.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Draft", "Analyzed", "Needs Clarification", "Finalized"]
+        },
+        "readinessScore": {
+          "type": "number"
+        },
+        "versionCount": {
+          "type": "number"
+        },
+        "input": {
+          "type": "object",
+          "description": "Structured project request input fields."
+        },
+        "analysis": {
+          "type": "object",
+          "description": "Structured AI requirement analysis and classification payload."
+        },
+        "originalGeneratedAnalysis": {
+          "type": "object",
+          "description": "Original unmodified AI analysis snapshot."
+        },
+        "documentCustomizations": {
+          "type": "object",
+          "description": "Section ordering, hidden sections, template, and metadata overrides."
+        },
+        "chatHistory": {
+          "type": "array",
+          "description": "Bounded recent AI Business Analyst Q&A messages (max 50)."
+        },
+        "shareToken": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "shareEnabled": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUid", "title", "status", "readinessScore", "versionCount", "input", "documentCustomizations", "createdAt", "updatedAt"]
+    },
+    "ProjectVersionSnapshot": {
+      "title": "ProjectVersionSnapshot",
+      "description": "Immutable version history snapshot created after initial analysis or client clarification re-analysis.",
+      "type": "object",
+      "properties": {
+        "versionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "versionNumber": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "analysis": {
+          "type": "object",
+          "description": "Immutable AnalysisData snapshot for this version."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["versionId", "projectId", "ownerUid", "versionNumber", "note", "analysis", "createdAt"]
+    },
+    "SharedReport": {
+      "title": "SharedReport",
+      "description": "Explicitly published read-only project brief keyed by an unguessable share token (get-only, no list).",
+      "type": "object",
+      "properties": {
+        "shareToken": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Draft", "Analyzed", "Needs Clarification", "Finalized"]
+        },
+        "input": {
+          "type": "object",
+          "description": "Publicly shared project brief metadata."
+        },
+        "analysis": {
+          "type": "object",
+          "description": "Shared analysis snapshot."
+        },
+        "documentCustomizations": {
+          "type": "object",
+          "description": "Report styling and layout preferences."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["shareToken", "projectId", "ownerUid", "status", "input", "analysis", "documentCustomizations", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable owner-scoped workspace activity audit entry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUid", "projectId", "projectTitle", "action", "createdAt"]
+    },
+    "ExportLog": {
+      "title": "ExportLog",
+      "description": "Immutable owner-scoped document export history entry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "format": {
+          "type": "string",
+          "enum": ["PDF", "DOCX", "Markdown", "Print"]
+        },
+        "reportType": {
+          "type": "string",
+          "enum": ["client", "developer", "full", "checklist", "clarification"]
+        },
+        "template": {
+          "type": "string",
+          "enum": ["minimal", "corporate", "developer"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUid", "projectId", "projectTitle", "format", "reportType", "template", "createdAt"]
+    },
+    "ContactInquiry": {
+      "title": "ContactInquiry",
+      "description": "Write-only public website contact form inquiry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 254,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "organization": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "message": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 4000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "email", "subject", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user settings and profile document keyed by Firebase Auth UID."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Owner-scoped project brief and AI requirement analysis records."
+    },
+    "/projects/{projectId}/versions/{versionId}": {
+      "schema": { "$ref": "#/entities/ProjectVersionSnapshot" },
+      "description": "Immutable version snapshots of a project's analysis across clarification cycles."
+    },
+    "/sharedReports/{shareToken}": {
+      "schema": { "$ref": "#/entities/SharedReport" },
+      "description": "Read-only public brief snapshots keyed by unguessable token when sharing is explicitly enabled."
+    },
+    "/activity/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Immutable owner-scoped workspace activity logs."
+    },
+    "/exports/{exportId}": {
+      "schema": { "$ref": "#/entities/ExportLog" },
+      "description": "Immutable owner-scoped document export history."
+    },
+    "/contactInquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/ContactInquiry" },
+      "description": "Write-only contact form inquiries from the public corporate website."
+    }
+  }
+}

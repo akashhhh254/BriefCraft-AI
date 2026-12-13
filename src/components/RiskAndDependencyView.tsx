@@ -33,12 +33,12 @@ const MILESTONE_STATUSES: NonNullable<DevelopmentMilestone['status']>[] = [
 function PriorityText({ value }: { value: Priority | string }) {
   const cls =
     value === 'Critical'
-      ? 'text-[#B42318] bg-[#FEF3F2] border-[#FECDCA]'
+      ? 'text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border-red-200 dark:border-red-900'
       : value === 'High'
-      ? 'text-[#B54708] bg-[#FFFAEB] border-[#FEDF89]'
+      ? 'text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-900'
       : value === 'Low'
-      ? 'text-[#475467] bg-[#F7F8FA] border-[#E4E7EC]'
-      : 'text-[#2447A8] bg-[#EEF3FF] border-[#C7D7FE]';
+      ? 'text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
+      : 'text-[#2447A8] dark:text-blue-300 bg-[#EEF3FF] dark:bg-blue-950/60 border-[#C7D7FE] dark:border-blue-800';
   return (
     <span
       className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${cls}`}
@@ -97,11 +97,11 @@ export function RiskAndDependencyView({
   if (!project || !analysis) {
     return (
       <div className="mx-auto max-w-3xl br-card p-8 text-center space-y-4">
-        <ShieldAlert className="h-9 w-9 text-[#2447A8] mx-auto" />
-        <h1 className="font-display text-xl font-bold text-[#172033]">
+        <ShieldAlert className="h-9 w-9 text-[#2447A8] dark:text-blue-400 mx-auto" />
+        <h1 className="font-display text-xl font-bold text-slate-900 dark:text-slate-100">
           Project Risk, Scope Creep &amp; Dependency Analysis
         </h1>
-        <p className="text-sm text-[#475467]">
+        <p className="text-sm text-slate-600 dark:text-slate-300">
           Select an analyzed project to inspect contradictions, scope creep flags, risks, milestone
           progress, and module dependencies.
         </p>
@@ -113,11 +113,11 @@ export function RiskAndDependencyView({
               defaultValue=""
               className="br-input"
             >
-              <option value="" disabled className="bg-white text-[#667085]">
+              <option value="" disabled className="bg-white dark:bg-[#131b2b] text-slate-500 dark:text-slate-400">
                 Choose an analyzed project...
               </option>
               {analyzedProjects.map((p) => (
-                <option key={p.id} value={p.id} className="bg-white text-[#172033]">
+                <option key={p.id} value={p.id} className="bg-white dark:bg-[#131b2b] text-slate-900 dark:text-slate-100">
                   {p.analysis?.projectTitle || p.input.title}
                 </option>
               ))}
@@ -168,12 +168,12 @@ export function RiskAndDependencyView({
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <div className="pb-4 border-b border-[#E4E7EC]">
-        <h1 className="font-display text-2xl font-bold tracking-tight text-[#172033]">
+      <div className="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
           Project Risk, Contradictions &amp; Dependency Map
         </h1>
-        <p className="mt-1 text-sm text-[#475467]">
-          Deep audit for <strong className="text-[#172033]">{analysis.projectTitle}</strong>:
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          Deep audit for <strong className="text-slate-900 dark:text-slate-100">{analysis.projectTitle}</strong>:
           conflicting statements, out-of-scope creep requests, technical risks, and module
           dependencies.
         </p>
@@ -184,11 +184,11 @@ export function RiskAndDependencyView({
         {/* Contradiction Detector */}
         <section className="br-card p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-base font-bold text-[#172033] flex items-center gap-2">
+            <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <AlertCircle className="h-4 w-4 text-[#B42318]" />
               <span>Contradiction Detector</span>
             </h2>
-            <span className="font-mono text-xs font-semibold tabular-nums text-[#667085]">
+            <span className="font-mono text-xs font-semibold tabular-nums text-slate-500 dark:text-slate-400">
               {analysis.contradictions.length} found
             </span>
           </div>
@@ -207,23 +207,23 @@ export function RiskAndDependencyView({
                     key={c.id}
                     className="rounded-lg border border-[#FECDCA] bg-[#FEF3F2] p-4 space-y-2 text-xs"
                   >
-                    <p className="text-[#172033]">
+                    <p className="text-slate-900 dark:text-slate-100">
                       <strong>Statement A:</strong> {c.statementA}
                     </p>
-                    <p className="text-[#172033]">
+                    <p className="text-slate-900 dark:text-slate-100">
                       <strong>Statement B:</strong> {c.statementB}
                     </p>
-                    <p className="text-[#475467]">
-                      <strong className="text-[#172033]">Conflict:</strong> {c.conflictExplanation}
+                    <p className="text-slate-600 dark:text-slate-300">
+                      <strong className="text-slate-900 dark:text-slate-100">Conflict:</strong> {c.conflictExplanation}
                     </p>
                     <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-[#172033]">
+                      <span className="font-semibold text-slate-900 dark:text-slate-100">
                         Resolution: {c.resolutionNeeded}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleAddConflictQuestion(suggestedQ)}
-                        className="inline-flex items-center gap-1 rounded border border-[#FECDCA] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#B42318] hover:bg-[#FEF3F2] cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded border border-[#FECDCA] bg-white dark:bg-[#131b2b] px-2.5 py-1 text-[11px] font-semibold text-[#B42318] hover:bg-[#FEF3F2] cursor-pointer"
                       >
                         <MessageSquarePlus className="h-3 w-3" />
                         <span>Add to Client Questions</span>
@@ -239,17 +239,17 @@ export function RiskAndDependencyView({
         {/* Scope Creep Detector */}
         <section className="br-card p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-base font-bold text-[#172033] flex items-center gap-2">
+            <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Layers className="h-4 w-4 text-[#B54708]" />
               <span>Scope Creep Detector</span>
             </h2>
-            <span className="font-mono text-xs font-semibold tabular-nums text-[#667085]">
+            <span className="font-mono text-xs font-semibold tabular-nums text-slate-500 dark:text-slate-400">
               {analysis.scopeCreepItems?.length || 0} flagged
             </span>
           </div>
 
           {!analysis.scopeCreepItems || analysis.scopeCreepItems.length === 0 ? (
-            <div className="rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] p-4 text-xs text-[#475467]">
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-4 text-xs text-slate-600 dark:text-slate-300">
               No out-of-scope or secondary expansion items detected outside core Phase 1 goals.
             </div>
           ) : (
@@ -257,13 +257,13 @@ export function RiskAndDependencyView({
               {analysis.scopeCreepItems.map((item, idx) => (
                 <div
                   key={item.id}
-                  className="rounded-lg border border-[#E4E7EC] bg-white p-3.5 space-y-2"
+                  className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131b2b] p-3.5 space-y-2"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <p className="text-sm font-semibold text-[#172033]">{item.request}</p>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{item.request}</p>
                     <PriorityText value={item.impact} />
                   </div>
-                  <p className="text-xs text-[#475467]">{item.reasonOutsideScope}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">{item.reasonOutsideScope}</p>
                   <div className="flex flex-wrap items-center gap-1.5 pt-1">
                     {DECISIONS.map((dec) => {
                       const active = item.decision === dec;
@@ -280,7 +280,7 @@ export function RiskAndDependencyView({
                           className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                             active
                               ? 'border-[#2447A8] bg-[#2447A8] text-white'
-                              : 'border-[#D0D5DD] bg-white text-[#475467] hover:bg-[#F7F8FA] hover:text-[#172033]'
+                              : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131b2b] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100'
                           }`}
                         >
                           {dec}
@@ -299,24 +299,24 @@ export function RiskAndDependencyView({
       <section className="br-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-display text-base font-bold text-[#172033] flex items-center gap-2">
-              <GitBranch className="h-4 w-4 text-[#2447A8]" />
+            <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <GitBranch className="h-4 w-4 text-[#2447A8] dark:text-blue-400" />
               <span>Interactive Project Dependency Map</span>
             </h2>
-            <p className="text-xs text-[#475467] mt-0.5">
+            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
               Click any module node to inspect upstream dependencies and core features.
             </p>
           </div>
-          <span className="font-mono text-xs font-semibold tabular-nums text-[#667085]">
+          <span className="font-mono text-xs font-semibold tabular-nums text-slate-500 dark:text-slate-400">
             {analysis.coreModules.length} modules · {moduleGraph.edges.length} links
           </span>
         </div>
 
         {analysis.coreModules.length === 0 ? (
-          <p className="text-xs text-[#667085]">No core modules found for dependency mapping.</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">No core modules found for dependency mapping.</p>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <div className="lg:col-span-8 overflow-x-auto rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] p-3">
+            <div className="lg:col-span-8 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-3">
               <svg
                 viewBox={`0 0 ${svgWidth} ${svgHeight}`}
                 className="w-full h-auto min-w-[480px]"
@@ -373,7 +373,7 @@ export function RiskAndDependencyView({
                         className={
                           selected
                             ? 'fill-[#2447A8] stroke-[#2447A8]'
-                            : 'fill-white stroke-[#D0D5DD]'
+                            : 'fill-white dark:fill-[#131b2b] stroke-slate-300 dark:stroke-slate-700'
                         }
                         strokeWidth={selected ? 2 : 1.2}
                       />
@@ -382,7 +382,7 @@ export function RiskAndDependencyView({
                         y={node.y - 2}
                         textAnchor="middle"
                         className={`text-[11px] font-semibold ${
-                          selected ? 'fill-white' : 'fill-[#172033]'
+                          selected ? 'fill-white' : 'fill-slate-900 dark:fill-slate-100'
                         }`}
                       >
                         {node.module.name.slice(0, 24)}
@@ -392,7 +392,7 @@ export function RiskAndDependencyView({
                         y={node.y + 14}
                         textAnchor="middle"
                         className={`text-[9.5px] ${
-                          selected ? 'fill-[#DCE6FF]' : 'fill-[#475467]'
+                          selected ? 'fill-[#DCE6FF]' : 'fill-slate-600 dark:fill-slate-400'
                         }`}
                       >
                         {node.module.keyFeatures.length} features ·{' '}
@@ -405,27 +405,27 @@ export function RiskAndDependencyView({
             </div>
 
             {activeModule && (
-              <div className="lg:col-span-4 rounded-lg border border-[#E4E7EC] bg-white p-4 space-y-3">
-                <p className="text-xs font-bold text-[#2447A8]">Selected Module</p>
-                <h3 className="font-display text-base font-bold text-[#172033]">
+              <div className="lg:col-span-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131b2b] p-4 space-y-3">
+                <p className="text-xs font-bold text-[#2447A8] dark:text-blue-400">Selected Module</p>
+                <h3 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
                   {activeModule.name}
                 </h3>
-                <p className="text-xs leading-relaxed text-[#475467]">{activeModule.purpose}</p>
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">{activeModule.purpose}</p>
                 <div>
-                  <p className="text-[11px] font-semibold text-[#667085] uppercase tracking-wide mb-1">
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">
                     Key Features
                   </p>
-                  <ul className="list-disc pl-4 space-y-1 text-xs text-[#172033]">
+                  <ul className="list-disc pl-4 space-y-1 text-xs text-slate-900 dark:text-slate-100">
                     {activeModule.keyFeatures.map((kf, i) => (
                       <li key={i}>{kf}</li>
                     ))}
                   </ul>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold text-[#667085] uppercase tracking-wide mb-1">
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">
                     Dependencies
                   </p>
-                  <p className="text-xs text-[#475467]">
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
                     {activeModule.dependencies.join(', ') || 'No upstream module dependencies'}
                   </p>
                 </div>
@@ -438,30 +438,30 @@ export function RiskAndDependencyView({
       {/* Bottom Grid: Risk Matrix + Milestone Progress Tracker */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <section className="lg:col-span-7 br-card p-5 space-y-4">
-          <h2 className="font-display text-base font-bold text-[#172033]">
+          <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
             Risk Assessment &amp; Mitigation Matrix
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-[#E4E7EC] text-[#667085]">
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                   <th className="py-2 pr-3 font-semibold">Category</th>
                   <th className="py-2 pr-3 font-semibold">Risk</th>
                   <th className="py-2 pr-3 font-semibold">Impact</th>
                   <th className="py-2 font-semibold">Mitigation</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E4E7EC]">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                 {analysis.risks.map((r) => (
                   <tr key={r.id}>
-                    <td className="py-2.5 pr-3 font-semibold text-[#172033] align-top">
+                    <td className="py-2.5 pr-3 font-semibold text-slate-900 dark:text-slate-100 align-top">
                       {r.category}
                     </td>
-                    <td className="py-2.5 pr-3 text-[#172033] align-top">{r.risk}</td>
+                    <td className="py-2.5 pr-3 text-slate-900 dark:text-slate-100 align-top">{r.risk}</td>
                     <td className="py-2.5 pr-3 align-top">
                       <PriorityText value={r.impact} />
                     </td>
-                    <td className="py-2.5 text-[#475467] align-top">{r.mitigation}</td>
+                    <td className="py-2.5 text-slate-600 dark:text-slate-300 align-top">{r.mitigation}</td>
                   </tr>
                 ))}
               </tbody>
@@ -471,14 +471,14 @@ export function RiskAndDependencyView({
 
         <section className="lg:col-span-5 br-card p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-base font-bold text-[#172033]">
+            <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
               Milestone Progress Tracker
             </h2>
-            <span className="font-mono text-xs font-semibold tabular-nums text-[#2447A8]">
+            <span className="font-mono text-xs font-semibold tabular-nums text-[#2447A8] dark:text-blue-400">
               {milestonePct}% ({completedMilestones}/{analysis.developmentMilestones.length})
             </span>
           </div>
-          <div className="h-2 rounded-full bg-[#F7F8FA] border border-[#E4E7EC] overflow-hidden">
+          <div className="h-2 rounded-full bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 overflow-hidden">
             <div
               className="h-full bg-[#067647] rounded-full transition-all"
               style={{ width: `${milestonePct}%` }}
@@ -489,10 +489,10 @@ export function RiskAndDependencyView({
             {analysis.developmentMilestones.map((m, idx) => (
               <div
                 key={m.id}
-                className="rounded-lg border border-[#E4E7EC] bg-white p-3 space-y-2"
+                className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131b2b] p-3 space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-[#172033]">{m.phase}</p>
+                  <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">{m.phase}</p>
                   <select
                     aria-label={`Status for ${m.phase}`}
                     value={m.status || 'Planned'}
@@ -504,16 +504,16 @@ export function RiskAndDependencyView({
                       };
                       onUpdateAnalysis({ ...analysis, developmentMilestones: next }, true);
                     }}
-                    className="rounded border border-[#D0D5DD] bg-white px-2 py-1 text-[11px] font-medium text-[#172033] focus:border-[#2447A8] focus:outline-none"
+                    className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131b2b] px-2 py-1 text-[11px] font-medium text-slate-900 dark:text-slate-100 focus:border-[#2447A8] focus:outline-none"
                   >
                     {MILESTONE_STATUSES.map((st) => (
-                      <option key={st} value={st} className="bg-white text-[#172033]">
+                      <option key={st} value={st} className="bg-white dark:bg-[#131b2b] text-slate-900 dark:text-slate-100">
                         {st}
                       </option>
                     ))}
                   </select>
                 </div>
-                <p className="text-[11px] text-[#475467]">
+                <p className="text-[11px] text-slate-600 dark:text-slate-300">
                   {m.durationEstimate} · {m.deliverables.join('; ')}
                 </p>
               </div>

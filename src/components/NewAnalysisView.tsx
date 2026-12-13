@@ -35,10 +35,11 @@ const CATEGORIES = [
   'Mobile App',
   'SaaS Platform',
   'E-Commerce & Marketplace',
+  'Hospitality & Food',
+  'EdTech & Learning',
+  'Brand & Portfolio',
   'Internal Business Tool',
   'API & Integration',
-  'AgriTech / GovTech',
-  'Healthcare / EdTech',
   'Other',
 ];
 
@@ -195,13 +196,13 @@ export function NewAnalysisView({
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-[#172033]">
-            {standaloneUploadMode ? 'Document Analyzer' : 'New Project Analysis'}
+          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            {standaloneUploadMode ? 'Document Upload Analyzer' : 'New Project Analysis'}
           </h1>
-          <p className="mt-1 text-sm text-[#475467]">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
             {standaloneUploadMode
               ? 'Drag and drop a PDF, DOCX, TXT, or Markdown specification to extract text and run AI requirement analysis.'
-              : 'Paste an unstructured client request, select a scoping template, or upload a PDF/DOCX document.'}
+              : 'Paste an unstructured client request, choose one of the 6 sample briefs, or upload a PDF/DOCX document.'}
           </p>
         </div>
 
@@ -217,7 +218,7 @@ export function NewAnalysisView({
             type="button"
             disabled={extractingFile || isAnalyzing}
             onClick={() => fileInputRef.current?.click()}
-            className="br-btn-secondary text-xs sm:text-sm"
+            className="br-btn-secondary px-4 py-2 text-xs sm:text-sm"
           >
             {extractingFile ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -232,15 +233,15 @@ export function NewAnalysisView({
       {aiConfigured === false && (
         <div
           role="alert"
-          className="rounded-xl border border-[#FEDF89] bg-[#FFFAEB] p-4 flex items-start gap-3"
+          className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 p-4 flex items-start gap-3"
         >
-          <AlertTriangle className="h-5 w-5 text-[#B54708] shrink-0 mt-0.5" />
-          <div className="text-sm text-[#172033]">
-            <p className="font-semibold text-[#B54708]">
+          <AlertTriangle className="h-5 w-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="text-sm text-slate-900 dark:text-slate-100">
+            <p className="font-semibold text-amber-800 dark:text-amber-300">
               Gemini API key is not configured on the server
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-[#475467]">
-              Add <code className="font-mono text-[#172033]">GEMINI_API_KEY</code> in AI Studio{' '}
+            <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+              Add <code className="font-mono">GEMINI_API_KEY</code> in AI Studio{' '}
               <strong>Settings &gt; Secrets</strong> to run live AI requirement analysis. You can
               still save drafts and manage existing projects.
             </p>
@@ -264,34 +265,33 @@ export function NewAnalysisView({
         }}
         className={`rounded-xl border-2 border-dashed p-5 transition-colors cursor-pointer ${
           isDragging
-            ? 'border-[#2447A8] bg-[#EEF3FF]'
-            : 'border-[#D0D5DD] bg-white hover:border-[#2447A8]'
+            ? 'border-[#2447A8] bg-blue-50 dark:bg-blue-950/40'
+            : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131B2B] hover:border-[#2447A8] dark:hover:border-blue-400'
         }`}
       >
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 text-center sm:text-left">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EEF3FF] text-[#2447A8]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-950/60 text-[#2447A8] dark:text-blue-400">
               {extractingFile ? (
                 <Loader2 className="h-5 w-5 animate-spin" />
               ) : uploadedFileName ? (
-                <FileCheck2 className="h-5 w-5 text-[#067647]" />
+                <FileCheck2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
               ) : (
                 <FileUp className="h-5 w-5" />
               )}
             </div>
             <div>
-              <p className="text-sm font-semibold text-[#172033]">
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">
                 {uploadedFileName
                   ? `Extracted: ${uploadedFileName}`
                   : 'Drag & drop a project document here, or click to upload'}
               </p>
-              <p className="text-xs text-[#475467] mt-0.5">
-                Supports PDF, DOCX, TXT, and Markdown briefs (max 10 MB). Extracted text populates
-                the editor below for review before AI analysis.
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                Supports PDF, DOCX, TXT, and Markdown briefs (max 10 MB).
               </p>
             </div>
           </div>
-          <span className="text-xs font-semibold text-[#2447A8] whitespace-nowrap shrink-0">
+          <span className="text-xs font-semibold text-[#2447A8] dark:text-blue-400 whitespace-nowrap shrink-0">
             .PDF · .DOCX · .TXT · .MD
           </span>
         </div>
@@ -299,14 +299,14 @@ export function NewAnalysisView({
 
       {/* Uploaded File Status Card */}
       {uploadedFileName && (
-        <div className="rounded-xl border border-[#ABEFC6] bg-[#ECFDF3] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <FileCheck2 className="h-4 w-4 text-[#067647] shrink-0" />
+            <FileCheck2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#172033] truncate">
+              <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
                 {uploadedFileName}
               </p>
-              <p className="text-[11px] text-[#067647]">
+              <p className="text-[11px] text-emerald-700 dark:text-emerald-300">
                 Extracted and added to brief editor
                 {uploadedCharCount !== null
                   ? ` · ${uploadedCharCount.toLocaleString()} characters`
@@ -319,7 +319,7 @@ export function NewAnalysisView({
               type="button"
               disabled={extractingFile || isAnalyzing}
               onClick={() => fileInputRef.current?.click()}
-              className="rounded-md border border-[#D0D5DD] bg-white px-2.5 py-1 text-xs font-medium text-[#172033] hover:bg-[#F7F8FA] cursor-pointer"
+              className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
             >
               Replace File
             </button>
@@ -330,7 +330,7 @@ export function NewAnalysisView({
                 setUploadedCharCount(null);
               }}
               aria-label="Dismiss uploaded file notice"
-              className="inline-flex items-center gap-1 rounded-md border border-[#D0D5DD] bg-white px-2 py-1 text-xs font-medium text-[#475467] hover:text-[#172033] cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
               <span>Dismiss</span>
@@ -342,16 +342,16 @@ export function NewAnalysisView({
       {/* Project Template Selector */}
       <div className="br-card p-4 sm:p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#172033]">
-            <Layers className="h-3.5 w-3.5 text-[#2447A8]" />
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
+            <Layers className="h-3.5 w-3.5 text-[#2447A8] dark:text-blue-400" />
             <span>Project Template Preset</span>
           </span>
-          <span className="text-xs text-[#667085]">
+          <span className="text-xs text-slate-500 dark:text-slate-400">
             Tailors category and scoping focus
           </span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-          {PROJECT_TEMPLATE_PRESETS.map((preset) => {
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {PROJECT_TEMPLATE_PRESETS.slice(0, 4).map((preset) => {
             const active = templatePreset === preset.id;
             return (
               <button
@@ -364,18 +364,18 @@ export function NewAnalysisView({
                 }}
                 className={`rounded-lg border p-3 text-left transition-colors cursor-pointer ${
                   active
-                    ? 'border-[#2447A8] bg-[#EEF3FF]'
-                    : 'border-[#E4E7EC] bg-[#F7F8FA] hover:border-[#D0D5DD] hover:bg-white'
+                    ? 'border-[#2447A8] dark:border-blue-400 bg-blue-50 dark:bg-blue-950/40'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
               >
                 <p
                   className={`text-xs font-semibold ${
-                    active ? 'text-[#2447A8]' : 'text-[#172033]'
+                    active ? 'text-[#2447A8] dark:text-blue-400' : 'text-slate-900 dark:text-white'
                   }`}
                 >
                   {preset.label}
                 </p>
-                <p className="mt-1 text-[11px] text-[#475467] leading-snug">
+                <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
                   {preset.hint}
                 </p>
               </button>
@@ -384,26 +384,24 @@ export function NewAnalysisView({
         </div>
       </div>
 
-      {/* Sample Inputs Bar */}
+      {/* 6 Sample Presets Bar */}
       {!standaloneUploadMode && (
-        <div className="br-card p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs font-semibold text-[#475467]">
-              Sample requests (English, Hindi &amp; Hinglish):
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              {SAMPLE_PROJECT_INPUTS.map((sample) => (
-                <button
-                  key={sample.label}
-                  type="button"
-                  disabled={isAnalyzing}
-                  onClick={() => applySample(sample.input)}
-                  className="rounded-lg border border-[#D0D5DD] bg-white px-3 py-1.5 text-xs font-medium text-[#172033] hover:border-[#2447A8] hover:text-[#2447A8] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {sample.label} ({sample.badge})
-                </button>
-              ))}
-            </div>
+        <div className="br-card p-4 space-y-2.5">
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
+            Sample Client Requests (6 Presets):
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {SAMPLE_PROJECT_INPUTS.map((sample) => (
+              <button
+                key={sample.label}
+                type="button"
+                disabled={isAnalyzing}
+                onClick={() => applySample(sample.input)}
+                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-900 dark:text-slate-100 hover:border-[#2447A8] dark:hover:border-blue-400 hover:text-[#2447A8] dark:hover:text-blue-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {sample.label} · {sample.badge}
+              </button>
+            ))}
           </div>
         </div>
       )}
@@ -420,7 +418,7 @@ export function NewAnalysisView({
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., ClinicFlow Portal"
+              placeholder="e.g., Modern Clothing Store"
               className="br-input"
             />
           </div>
@@ -436,7 +434,7 @@ export function NewAnalysisView({
               className="br-input"
             >
               {CATEGORIES.map((c) => (
-                <option key={c} value={c} className="bg-white text-[#172033]">
+                <option key={c} value={c}>
                   {c}
                 </option>
               ))}
@@ -453,18 +451,10 @@ export function NewAnalysisView({
               onChange={(e) => setLanguage(e.target.value as LanguageOption)}
               className="br-input"
             >
-              <option value="English" className="bg-white text-[#172033]">
-                English
-              </option>
-              <option value="Hindi" className="bg-white text-[#172033]">
-                Hindi (हिंदी)
-              </option>
-              <option value="Hinglish" className="bg-white text-[#172033]">
-                Hinglish (Hindi + English)
-              </option>
-              <option value="Bilingual" className="bg-white text-[#172033]">
-                Bilingual (English + हिंदी)
-              </option>
+              <option value="English">English</option>
+              <option value="Hindi">Hindi (हिंदी)</option>
+              <option value="Hinglish">Hinglish (Hindi + English)</option>
+              <option value="Bilingual">Bilingual (English + हिंदी)</option>
             </select>
           </div>
         </div>
@@ -474,17 +464,17 @@ export function NewAnalysisView({
           <div className="flex items-center justify-between gap-2 mb-1.5">
             <label htmlFor="project-description" className="br-label mb-0">
               Project Description / Extracted Document Text{' '}
-              <span className="text-[#B42318]">*</span>
+              <span className="text-red-600 dark:text-red-400">*</span>
             </label>
-            <div className="flex items-center gap-3 text-xs text-[#667085]">
-              <span className="font-mono tabular-nums font-medium text-[#475467]">
+            <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+              <span className="font-mono tabular-nums font-medium text-slate-700 dark:text-slate-300">
                 {description.length.toLocaleString()} chars
               </span>
               {(description.length > 0 || title.length > 0) && (
                 <button
                   type="button"
                   onClick={handleClear}
-                  className="inline-flex items-center gap-1 text-[#475467] hover:text-[#172033] cursor-pointer font-medium"
+                  className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer font-medium"
                 >
                   <Eraser className="h-3.5 w-3.5" />
                   <span>Clear Input</span>
@@ -495,7 +485,7 @@ export function NewAnalysisView({
 
           <textarea
             id="project-description"
-            rows={10}
+            rows={9}
             value={description}
             onChange={(e) => {
               setDescription(e.target.value);
@@ -504,16 +494,16 @@ export function NewAnalysisView({
             placeholder="Paste an email, WhatsApp/Slack thread, meeting transcript, or Hindi/Hinglish/English brief here..."
             className="br-input leading-relaxed"
           />
-          <p className="mt-1.5 text-xs text-[#667085]">
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
             Supports English, Hindi (देवनागरी), and Hinglish input. Unknown details remain flagged
-            rather than assumed.
+            as &ldquo;Not mentioned in the original request.&rdquo;
           </p>
         </div>
 
         {/* Optional Metadata */}
-        <div className="pt-4 border-t border-[#E4E7EC]">
-          <p className="text-xs font-semibold text-[#172033] mb-3">
-            Optional Context (Leave blank if unknown—AI will flag gaps automatically)
+        <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
+          <p className="text-xs font-semibold text-slate-900 dark:text-white mb-3">
+            Optional Context (Leave blank if unknown—AI will flag missing gaps automatically)
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
@@ -525,7 +515,7 @@ export function NewAnalysisView({
                 type="text"
                 value={industry}
                 onChange={(e) => setIndustry(e.target.value)}
-                placeholder="e.g., FinTech, Retail"
+                placeholder="e.g., Retail, Healthcare"
                 className="br-input py-2"
               />
             </div>
@@ -538,7 +528,7 @@ export function NewAnalysisView({
                 type="text"
                 value={targetAudience}
                 onChange={(e) => setTargetAudience(e.target.value)}
-                placeholder="e.g., B2B buyers, clinics"
+                placeholder="e.g., B2B buyers, diners"
                 className="br-input py-2"
               />
             </div>
@@ -579,7 +569,7 @@ export function NewAnalysisView({
               type="text"
               value={additionalContext}
               onChange={(e) => setAdditionalContext(e.target.value)}
-              placeholder="e.g., Must integrate with existing Shopify store or comply with HIPAA"
+              placeholder="e.g., Must integrate with Stripe or support offline mode"
               className="br-input py-2"
             />
           </div>
@@ -589,15 +579,15 @@ export function NewAnalysisView({
         {(validationError || analysisError) && (
           <div
             role="alert"
-            className="rounded-lg border border-[#FECDCA] bg-[#FEF3F2] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            className="rounded-lg border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           >
-            <div className="flex items-start gap-2.5 text-sm text-[#B42318]">
-              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[#B42318]" />
+            <div className="flex items-start gap-2.5 text-sm text-red-800 dark:text-red-200">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
               <div>
-                <p className="font-semibold text-[#B42318]">
+                <p className="font-semibold">
                   {validationError ? 'Input validation error' : 'AI Analysis Failed'}
                 </p>
-                <p className="text-xs mt-0.5 text-[#B42318]">{validationError || analysisError}</p>
+                <p className="text-xs mt-0.5">{validationError || analysisError}</p>
               </div>
             </div>
             {analysisError && (
@@ -620,7 +610,7 @@ export function NewAnalysisView({
             type="button"
             disabled={isAnalyzing}
             onClick={handleSaveDraftClick}
-            className="br-btn-secondary"
+            className="br-btn-secondary px-4 py-2 text-sm"
           >
             Save as Draft
           </button>
@@ -629,7 +619,7 @@ export function NewAnalysisView({
             type="button"
             disabled={isAnalyzing}
             onClick={handleAnalyzeClick}
-            className="br-btn-primary px-6"
+            className="br-btn-primary px-6 py-2.5 text-sm"
           >
             {isAnalyzing ? (
               <>
@@ -651,17 +641,17 @@ export function NewAnalysisView({
       {isAnalyzing && (
         <div className="br-card p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span className="font-semibold text-[#172033]">
+            <span className="font-semibold text-slate-900 dark:text-white">
               Running structured requirement extraction...
             </span>
-            <span className="text-xs text-[#475467]">
-              Auditing 20 sections, contradictions, API endpoints &amp; readiness score
+            <span className="text-xs text-slate-600 dark:text-slate-300">
+              Verifying verbatim evidence, 6-criteria readiness, contradictions &amp; API schemas
             </span>
           </div>
           <div className="space-y-2.5 animate-pulse">
-            <div className="h-4 bg-[#E4E7EC] rounded w-3/4" />
-            <div className="h-4 bg-[#F7F8FA] rounded w-full border border-[#E4E7EC]" />
-            <div className="h-4 bg-[#E4E7EC] rounded w-5/6" />
+            <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded w-3/4" />
+            <div className="h-4 bg-slate-100 dark:bg-slate-900 rounded w-full border border-slate-200 dark:border-slate-800" />
+            <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded w-5/6" />
           </div>
         </div>
       )}

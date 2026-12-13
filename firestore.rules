@@ -1,0 +1,335 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened global primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isProjectStatus(status) {
+      return status in ['Draft', 'Analyzed', 'Needs Clarification', 'Finalized'];
+    }
+
+    function isPreferredLanguage(lang) {
+      return lang in ['English', 'Hindi', 'Hinglish', 'Bilingual'];
+    }
+
+    function isThemeMode(theme) {
+      return theme in ['light', 'dark'];
+    }
+
+    function isReportType(rt) {
+      return rt in ['client', 'developer', 'full', 'checklist', 'clarification'];
+    }
+
+    function isReportTemplate(tpl) {
+      return tpl in ['minimal', 'corporate', 'developer'];
+    }
+
+    function isExportFormat(fmt) {
+      return fmt in ['PDF', 'DOCX', 'Markdown', 'Print'];
+    }
+
+    // Master Gate helper for projects subcollections
+    function isParentProjectOwner(projectId) {
+      return isVerifiedUser()
+        && isValidId(projectId)
+        && exists(/databases/$(database)/documents/projects/$(projectId))
+        && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerUid == request.auth.uid;
+    }
+
+    // Validation Blueprints (called on BOTH create and update)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'preferredLanguage', 'theme', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'organization', 'roleTitle',
+          'preferredLanguage', 'theme', 'defaultReportType', 'defaultTemplate',
+          'includeCoverPage', 'includeToc', 'compactTables', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('organization' in data) || (data.organization is string && data.organization.size() <= 160))
+        && (!('roleTitle' in data) || (data.roleTitle is string && data.roleTitle.size() <= 120))
+        && isPreferredLanguage(data.preferredLanguage)
+        && isThemeMode(data.theme)
+        && (!('defaultReportType' in data) || isReportType(data.defaultReportType))
+        && (!('defaultTemplate' in data) || isReportTemplate(data.defaultTemplate))
+        && (!('includeCoverPage' in data) || data.includeCoverPage is bool)
+        && (!('includeToc' in data) || data.includeToc is bool)
+        && (!('compactTables' in data) || data.compactTables is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data, projectId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'title', 'status', 'readinessScore', 'versionCount',
+          'input', 'documentCustomizations', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'title', 'status', 'readinessScore', 'versionCount',
+          'input', 'analysis', 'originalGeneratedAnalysis', 'documentCustomizations',
+          'chatHistory', 'shareToken', 'shareEnabled', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == projectId
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isProjectStatus(data.status)
+        && data.readinessScore is number && data.readinessScore >= 0 && data.readinessScore <= 100
+        && data.versionCount is number && data.versionCount >= 0 && data.versionCount <= 1000
+        && data.input is map
+        && (!('analysis' in data) || data.analysis == null || data.analysis is map)
+        && (!('originalGeneratedAnalysis' in data) || data.originalGeneratedAnalysis == null || data.originalGeneratedAnalysis is map)
+        && data.documentCustomizations is map
+        && (!('chatHistory' in data) || (
+          data.chatHistory is list
+          && data.chatHistory.size() <= 50
+          && (data.chatHistory.size() == 0 || data.chatHistory[0] is map)
+        ))
+        && (!('shareToken' in data) || (data.shareToken is string && data.shareToken.size() <= 128))
+        && (!('shareEnabled' in data) || data.shareEnabled is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProjectVersion(data, projectId, versionId) {
+      return data.keys().hasAll([
+          'versionId', 'projectId', 'ownerUid', 'versionNumber', 'note', 'analysis', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'versionId', 'projectId', 'ownerUid', 'versionNumber', 'note', 'analysis', 'createdAt'
+        ])
+        && isValidId(data.versionId)
+        && data.versionId == versionId
+        && isValidId(data.projectId)
+        && data.projectId == projectId
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.versionNumber is number && data.versionNumber >= 1 && data.versionNumber <= 1000
+        && data.note is string && data.note.size() >= 1 && data.note.size() <= 500
+        && data.analysis is map
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSharedReport(data, shareToken) {
+      return data.keys().hasAll([
+          'shareToken', 'projectId', 'ownerUid', 'status', 'input', 'analysis',
+          'documentCustomizations', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'shareToken', 'projectId', 'ownerUid', 'status', 'input', 'analysis',
+          'documentCustomizations', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.shareToken)
+        && data.shareToken.size() >= 8
+        && data.shareToken == shareToken
+        && isValidId(data.projectId)
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && isProjectStatus(data.status)
+        && data.input is map
+        && data.analysis is map
+        && data.documentCustomizations is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(data, activityId) {
+      return data.keys().hasAll(['id', 'ownerUid', 'projectId', 'projectTitle', 'action', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerUid', 'projectId', 'projectTitle', 'action', 'createdAt'])
+        && isValidId(data.id)
+        && data.id == activityId
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && isValidId(data.projectId)
+        && data.projectTitle is string && data.projectTitle.size() >= 1 && data.projectTitle.size() <= 200
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 240
+        && data.createdAt is timestamp;
+    }
+
+    function isValidExportLog(data, exportId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'projectId', 'projectTitle', 'format', 'reportType', 'template', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'projectId', 'projectTitle', 'format', 'reportType', 'template', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id == exportId
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && isValidId(data.projectId)
+        && data.projectTitle is string && data.projectTitle.size() >= 1 && data.projectTitle.size() <= 200
+        && isExportFormat(data.format)
+        && isReportType(data.reportType)
+        && isReportTemplate(data.template)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidContactInquiry(data, inquiryId) {
+      return data.keys().hasAll(['id', 'name', 'email', 'subject', 'message', 'createdAt'])
+        && data.keys().hasOnly(['id', 'name', 'email', 'organization', 'subject', 'message', 'createdAt'])
+        && isValidId(data.id)
+        && data.id == inquiryId
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 254
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && (!('organization' in data) || (data.organization is string && data.organization.size() <= 160))
+        && data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 200
+        && data.message is string && data.message.size() >= 10 && data.message.size() <= 4000
+        && data.createdAt is timestamp;
+    }
+
+    // 1. User Profiles (Strict PII Isolation: owner only, never listable)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email', 'displayName', 'organization', 'roleTitle',
+          'preferredLanguage', 'theme', 'defaultReportType', 'defaultTemplate',
+          'includeCoverPage', 'includeToc', 'compactTables', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 2. Projects (Strict Owner Isolation + Action-Based Updates)
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && isOwner(existing().ownerUid);
+      allow list: if isVerifiedUser() && existing().ownerUid == request.auth.uid;
+      allow create: if isValidId(projectId)
+        && isVerifiedUser()
+        && isValidProject(incoming(), projectId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId)
+        && isOwner(existing().ownerUid)
+        && isValidProject(incoming(), projectId)
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'status', 'readinessScore', 'versionCount', 'input', 'analysis',
+          'originalGeneratedAnalysis', 'documentCustomizations', 'chatHistory',
+          'shareToken', 'shareEnabled', 'updatedAt'
+        ]);
+      allow delete: if isValidId(projectId) && isOwner(existing().ownerUid);
+
+      // 2a. Project Version Snapshots (Master Gate + Immutable Snapshots)
+      match /versions/{versionId} {
+        allow get: if isValidId(versionId)
+          && isParentProjectOwner(projectId)
+          && existing().ownerUid == request.auth.uid;
+        allow list: if isParentProjectOwner(projectId)
+          && existing().ownerUid == request.auth.uid;
+        allow create: if isValidId(versionId)
+          && isVerifiedUser()
+          && isValidProjectVersion(incoming(), projectId, versionId)
+          && incoming().createdAt == request.time
+          && isParentProjectOwner(projectId);
+        allow update: if false;
+        allow delete: if isValidId(versionId) && isParentProjectOwner(projectId);
+      }
+    }
+
+    // 3. Shared Reports (Read-only single-doc fetch by unguessable token; owner-controlled writes)
+    match /sharedReports/{shareToken} {
+      allow get: if isValidId(shareToken) && shareToken.size() >= 8;
+      allow list: if false;
+      allow create: if isValidId(shareToken)
+        && isVerifiedUser()
+        && isValidSharedReport(incoming(), shareToken)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isParentProjectOwner(incoming().projectId);
+      allow update: if isValidId(shareToken)
+        && isOwner(existing().ownerUid)
+        && isValidSharedReport(incoming(), shareToken)
+        && incoming().shareToken == existing().shareToken
+        && incoming().projectId == existing().projectId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'input', 'analysis', 'documentCustomizations', 'updatedAt'
+        ]);
+      allow delete: if isValidId(shareToken) && isOwner(existing().ownerUid);
+    }
+
+    // 4. Workspace Activity Logs (Owner-scoped, immutable)
+    match /activity/{activityId} {
+      allow get: if isValidId(activityId) && isOwner(existing().ownerUid);
+      allow list: if isVerifiedUser() && existing().ownerUid == request.auth.uid;
+      allow create: if isValidId(activityId)
+        && isVerifiedUser()
+        && isValidActivityLog(incoming(), activityId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(activityId) && isOwner(existing().ownerUid);
+    }
+
+    // 5. Export History Logs (Owner-scoped, immutable)
+    match /exports/{exportId} {
+      allow get: if isValidId(exportId) && isOwner(existing().ownerUid);
+      allow list: if isVerifiedUser() && existing().ownerUid == request.auth.uid;
+      allow create: if isValidId(exportId)
+        && isVerifiedUser()
+        && isValidExportLog(incoming(), exportId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(exportId) && isOwner(existing().ownerUid);
+    }
+
+    // 6. Public Contact Inquiries (Write-only, zero read/list exposure)
+    match /contactInquiries/{inquiryId} {
+      allow read: if false;
+      allow create: if isValidId(inquiryId)
+        && isValidContactInquiry(incoming(), inquiryId)
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

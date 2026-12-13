@@ -1,3 +1,4 @@
+import { auth } from '../lib/firebase';
 import type {
   AnalysisData,
   BriefReviewResult,
@@ -8,13 +9,26 @@ import type {
   ProjectRecord,
   ReportType,
 } from '../types/briefready';
-import { getOrderedSectionsForReport, SECTION_LABELS } from '../types/briefready';
+import { getOrderedSectionsForReport, REPORT_TYPE_META, SECTION_LABELS } from '../types/briefready';
 
 export interface HealthStatus {
   ok: boolean;
   aiConfigured: boolean;
   storageMode: string;
   pdfEngine: string;
+}
+
+async function getAuthHeaders(extra?: Record<string, string>): Promise<Record<string, string>> {
+  const headers: Record<string, string> = { ...(extra || {}) };
+  try {
+    const token = await auth.currentUser?.getIdToken();
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+  } catch {
+    // proceed without bearer header when unauthenticated
+  }
+  return headers;
 }
 
 async function parseErrorResponse(res: Response): Promise<string> {
@@ -34,7 +48,9 @@ export async function checkHealth(): Promise<HealthStatus> {
 }
 
 export async function fetchServerProjects(): Promise<ProjectRecord[]> {
-  const res = await fetch('/api/projects');
+  const res = await fetch('/api/projects', {
+    headers: await getAuthHeaders(),
+  });
   if (!res.ok) throw new Error(await parseErrorResponse(res));
   const data = await res.json();
   return Array.isArray(data.projects) ? data.projects : [];
@@ -43,7 +59,7 @@ export async function fetchServerProjects(): Promise<ProjectRecord[]> {
 export async function saveServerProject(project: ProjectRecord): Promise<ProjectRecord> {
   const res = await fetch('/api/projects', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(project),
   });
   if (!res.ok) throw new Error(await parseErrorResponse(res));
@@ -52,7 +68,10 @@ export async function saveServerProject(project: ProjectRecord): Promise<Project
 }
 
 export async function deleteServerProject(id: string): Promise<void> {
-  const res = await fetch(`/api/projects/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  const res = await fetch(`/api/projects/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: await getAuthHeaders(),
+  });
   if (!res.ok && res.status !== 404) {
     throw new Error(await parseErrorResponse(res));
   }
@@ -68,7 +87,7 @@ export async function fetchSharedProject(token: string): Promise<ProjectRecord> 
 export async function analyzeProjectRequest(input: ProjectInput): Promise<AnalysisData> {
   const res = await fetch('/api/analyze', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(input),
   });
   if (!res.ok) throw new Error(await parseErrorResponse(res));
@@ -79,7 +98,7 @@ export async function analyzeProjectRequest(input: ProjectInput): Promise<Analys
 export async function runBriefReview(clientRequestText: string): Promise<BriefReviewResult> {
   const res = await fetch('/api/brief-review', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ clientRequestText }),
   });
   if (!res.ok) throw new Error(await parseErrorResponse(res));
@@ -94,7 +113,7 @@ export async function reanalyzeProjectRequest(
 ): Promise<AnalysisData> {
   const res = await fetch('/api/reanalyze', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ input, previousAnalysis, clientQuestions }),
   });
   if (!res.ok) throw new Error(await parseErrorResponse(res));
@@ -110,7 +129,7 @@ export async function regenerateSectionRequest(
 ): Promise<Partial<AnalysisData>> {
   const res = await fetch('/api/regenerate-section', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ input, currentAnalysis, sectionKey, feedback }),
   });
   if (!res.ok) throw new Error(await parseErrorResponse(res));
@@ -125,6 +144,7 @@ export async function extractUploadedDocument(
   form.append('file', file);
   const res = await fetch('/api/extract-document', {
     method: 'POST',
+    headers: await getAuthHeaders(),
     body: form,
   });
   if (!res.ok) throw new Error(await parseErrorResponse(res));
@@ -139,7 +159,7 @@ export async function sendAnalystChat(params: {
 }): Promise<string> {
   const res = await fetch('/api/chat', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(params),
   });
   if (!res.ok) throw new Error(await parseErrorResponse(res));
@@ -168,7 +188,7 @@ export async function downloadPdfReport(params: {
 }): Promise<void> {
   const res = await fetch('/api/export/pdf', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(params),
   });
   if (!res.ok) throw new Error(await parseErrorResponse(res));
@@ -189,7 +209,7 @@ export async function downloadDocxReport(params: {
 }): Promise<void> {
   const res = await fetch('/api/export/docx', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: await getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(params),
   });
   if (!res.ok) throw new Error(await parseErrorResponse(res));
@@ -209,9 +229,10 @@ export function downloadMarkdownReport(params: {
   const { input, analysis, reportType, customizations } = params;
   const title = customizations.reportTitleOverride?.trim() || analysis.projectTitle || input.title;
   const ordered = getOrderedSectionsForReport(reportType, customizations);
+  const typeLabel = REPORT_TYPE_META[reportType]?.label || 'Project Brief';
   const lines: string[] = [
     `# ${title}`,
-    `**Document Type:** ${reportType === 'client' ? 'Client-Ready Project Brief' : 'Developer Technical Specification'}`,
+    `**Document Type:** ${typeLabel}`,
     `**Language:** ${input.language} · **Readiness:** ${analysis.readinessAssessment.score}/100 (${analysis.readinessAssessment.level})`,
     '',
   ];
@@ -221,7 +242,7 @@ export function downloadMarkdownReport(params: {
       customizations.sectionHeadingOverrides?.[key]?.trim() ||
       SECTION_LABELS[key] ||
       key
-    ).replace(/^[A-Z]\.\s+/, '');
+    ).replace(/^[A-Z0-9]+\.\s+/, '');
     lines.push(`## ${String(idx + 1).padStart(2, '0')}. ${label}`);
     const val = (analysis as unknown as Record<string, unknown>)[key];
     if (typeof val === 'string') {

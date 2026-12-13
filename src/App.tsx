@@ -1,16 +1,27 @@
-import { Component, type ErrorInfo, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, FileText, Sparkles } from 'lucide-react';
-import type {
-  ActivityEntry,
-  AnalysisData,
-  ChatMessage,
-  ClientQuestion,
-  DocumentCustomizations,
-  ExportLogEntry,
-  ProjectInput,
-  ProjectRecord,
-  ProjectVersion,
-  UserSettings,
+import {
+  Component,
+  type ErrorInfo,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { AlertTriangle, FileCheck2, FileText, Lock, Sparkles } from 'lucide-react';
+import { useAuth } from './contexts/AuthContext';
+import {
+  REPORT_TYPE_META,
+  type ActivityEntry,
+  type AnalysisData,
+  type ChatMessage,
+  type ClientQuestion,
+  type DocumentCustomizations,
+  type ExportLogEntry,
+  type ProjectInput,
+  type ProjectRecord,
+  type ProjectVersion,
+  type UserSettings,
 } from './types/briefready';
 import {
   clearAllLocalData,
@@ -34,17 +45,30 @@ import {
   regenerateSectionRequest,
   saveServerProject,
 } from './services/apiService';
+import {
+  deleteProjectFromFirestore,
+  getOrCreateUserProfile,
+  loadUserActivities,
+  loadUserExports,
+  loadUserProjects,
+  logActivityToFirestore,
+  logExportToFirestore,
+  saveProjectToFirestore,
+  saveUserProfileSettings,
+} from './services/firestoreService';
 import { LandingPage } from './components/LandingPage';
 import { AppShell, type WorkspaceRoute } from './components/AppShell';
+import { AuthModal } from './components/AuthModal';
 import { BriefReviewView } from './components/BriefReviewView';
 import { DashboardView } from './components/DashboardView';
 import { NewAnalysisView } from './components/NewAnalysisView';
 import { AnalysisResultsView } from './components/AnalysisResultsView';
+import { EvidenceExplorerView } from './components/EvidenceExplorerView';
 import { ClientQuestionsView } from './components/ClientQuestionsView';
 import { ReportWorkspaceView } from './components/ReportWorkspaceView';
 import { ProjectsView } from './components/ProjectsView';
 import { VersionHistoryView } from './components/VersionHistoryView';
-import { SettingsView } from './components/SettingsView';
+import { SettingsView, type SettingsSectionId } from './components/SettingsView';
 import { SharedReportView } from './components/SharedReportView';
 import { AnalystChatView } from './components/AnalystChatView';
 import { RiskAndDependencyView } from './components/RiskAndDependencyView';
@@ -52,8 +76,11 @@ import { ExportHistoryView } from './components/ExportHistoryView';
 import { ToastContainer, type ToastMessage } from './components/Toast';
 import { ConfirmDialog } from './components/ConfirmDialog';
 
+const OWNER_UID_STORAGE_KEY = 'briefready_owner_uid';
+
 const PROJECT_SCOPED_ROUTES: WorkspaceRoute[] = [
   'analysis',
+  'evidence-explorer',
   'analyst-chat',
   'versions',
   'risk-analysis',
@@ -61,6 +88,17 @@ const PROJECT_SCOPED_ROUTES: WorkspaceRoute[] = [
   'report',
   'client-reports',
   'technical-reports',
+];
+
+const PROTECTED_WORKSPACE_ROUTES: WorkspaceRoute[] = [
+  'dashboard',
+  'new-analysis',
+  'document-analyzer',
+  'projects',
+  'recent-projects',
+  'saved-reports',
+  'export-history',
+  ...PROJECT_SCOPED_ROUTES,
 ];
 
 interface ErrorBoundaryProps {
@@ -90,13 +128,17 @@ class WorkspaceErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundary
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#F7F8FA] text-[#172033] flex items-center justify-center p-6">
-          <div className="max-w-md w-full rounded-xl border border-[#E4E7EC] bg-white p-8 text-center space-y-4 shadow-sm">
-            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg border border-[#FECDCA] bg-[#FEF3F2] text-[#B42318]">
+        <div className="min-h-screen bg-slate-50 dark:bg-[#0B0F19] text-slate-900 dark:text-slate-100 flex items-center justify-center p-6">
+          <div className="max-w-md w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131B2B] p-8 text-center space-y-4 shadow-sm">
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 text-[#B42318] dark:text-red-400">
               <AlertTriangle className="h-5 w-5" />
             </div>
-            <h1 className="font-display text-lg font-bold text-[#172033]">Something went wrong</h1>
-            <p className="text-sm text-[#475467] leading-relaxed">{this.state.message}</p>
+            <h1 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+              Something went wrong
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              {this.state.message}
+            </p>
             <div className="flex items-center justify-center gap-3 pt-2">
               <button
                 type="button"
@@ -124,7 +166,26 @@ class WorkspaceErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundary
   }
 }
 
+function getSettingsSectionFromRoute(route: WorkspaceRoute): SettingsSectionId {
+  switch (route) {
+    case 'settings-profile':
+      return 'profile';
+    case 'settings-account':
+      return 'account';
+    case 'settings-appearance':
+      return 'appearance';
+    case 'settings-language':
+      return 'language';
+    case 'settings-help':
+      return 'help';
+    default:
+      return 'preferences';
+  }
+}
+
 export default function App() {
+  const { user, authReady, isVerified } = useAuth();
+
   const shareTokenFromUrl = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('share');
@@ -139,6 +200,9 @@ export default function App() {
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [prefillInput, setPrefillInput] = useState<ProjectInput | null>(null);
 
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<'signin' | 'signup'>('signin');
+
   const [aiConfigured, setAiConfigured] = useState<boolean | null>(null);
   const [pdfEngine, setPdfEngine] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -147,6 +211,7 @@ export default function App() {
   const [isRegeneratingSection, setIsRegeneratingSection] = useState<string | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
+  const hydratedUidRef = useRef<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [confirmState, setConfirmState] = useState<{
     open: boolean;
@@ -172,11 +237,13 @@ export default function App() {
     }, 4500);
   }, []);
 
+  // Synchronize light/dark theme class on <html> and persist settings locally
   useEffect(() => {
-    document.documentElement.classList.remove('dark');
-    saveSettings({ ...settings, theme: 'light' });
+    document.documentElement.classList.toggle('dark', settings.theme === 'dark');
+    saveSettings(settings);
   }, [settings]);
 
+  // Check backend AI & PDF health once on mount
   useEffect(() => {
     checkHealth()
       .then((h) => {
@@ -186,30 +253,161 @@ export default function App() {
       .catch(() => {
         setAiConfigured(false);
       });
+  }, []);
 
-    fetchServerProjects()
-      .then((serverList) => {
-        if (serverList.length > 0) {
-          setProjects((localList) => {
-            const mergedMap = new Map<string, ProjectRecord>();
-            for (const p of localList) mergedMap.set(p.id, p);
-            for (const p of serverList) {
-              const existing = mergedMap.get(p.id);
-              if (!existing || new Date(p.updatedAt) >= new Date(existing.updatedAt)) {
-                mergedMap.set(p.id, p);
-              }
-            }
-            const merged = Array.from(mergedMap.values()).sort(
-              (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-            );
-            saveLocalProjects(merged);
-            return merged;
-          });
+  // User-isolated Firestore + local/server hydration
+  useEffect(() => {
+    if (!authReady) return;
+
+    if (!user) {
+      if (hydratedUidRef.current !== null || localStorage.getItem(OWNER_UID_STORAGE_KEY)) {
+        hydratedUidRef.current = null;
+        localStorage.removeItem(OWNER_UID_STORAGE_KEY);
+        const preservedTheme = settings.theme;
+        clearAllLocalData();
+        const resetSettings = { ...loadSettings(), theme: preservedTheme };
+        saveSettings(resetSettings);
+        setSettings(resetSettings);
+        setProjects([]);
+        setActivities([]);
+        setExportLogs([]);
+        setActiveProjectId(null);
+      }
+      return;
+    }
+
+    if (!isVerified) {
+      // Signed in via Email/Password before email verification: keep local state isolated per UID
+      const storedOwner = localStorage.getItem(OWNER_UID_STORAGE_KEY);
+      if (storedOwner && storedOwner !== user.uid) {
+        const preservedTheme = settings.theme;
+        clearAllLocalData();
+        const resetSettings = { ...loadSettings(), theme: preservedTheme };
+        saveSettings(resetSettings);
+        setProjects([]);
+        setActivities([]);
+        setExportLogs([]);
+        setActiveProjectId(null);
+      }
+      localStorage.setItem(OWNER_UID_STORAGE_KEY, user.uid);
+      return;
+    }
+
+    if (hydratedUidRef.current === user.uid) return;
+    hydratedUidRef.current = user.uid;
+
+    let cancelled = false;
+    const storedOwner = localStorage.getItem(OWNER_UID_STORAGE_KEY);
+    const allowLocalMerge = !storedOwner || storedOwner === user.uid;
+    localStorage.setItem(OWNER_UID_STORAGE_KEY, user.uid);
+
+    if (!allowLocalMerge) {
+      const preservedTheme = settings.theme;
+      clearAllLocalData();
+      saveSettings({ ...loadSettings(), theme: preservedTheme });
+      setProjects([]);
+      setActivities([]);
+      setExportLogs([]);
+      setActiveProjectId(null);
+    }
+
+    (async () => {
+      try {
+        const [profileSettings, remoteProjects, remoteActivities, remoteExports] = await Promise.all([
+          getOrCreateUserProfile(user, settings),
+          loadUserProjects(user.uid),
+          loadUserActivities(user.uid),
+          loadUserExports(user.uid),
+        ]);
+
+        if (cancelled) return;
+
+        setSettings(profileSettings);
+
+        const localSeed = allowLocalMerge ? loadLocalProjects() : [];
+        let serverSeed: ProjectRecord[] = [];
+        try {
+          serverSeed = allowLocalMerge ? await fetchServerProjects() : [];
+        } catch {
+          serverSeed = [];
         }
-      })
-      .catch(() => {
-        // Local storage remains active
-      });
+
+        const mergedMap = new Map<string, ProjectRecord>();
+        for (const p of localSeed) {
+          if (!p.ownerUid || p.ownerUid === user.uid) {
+            mergedMap.set(p.id, { ...p, ownerUid: user.uid });
+          }
+        }
+        for (const p of serverSeed) {
+          if (!p.ownerUid || p.ownerUid === user.uid) {
+            const existing = mergedMap.get(p.id);
+            if (!existing || new Date(p.updatedAt) >= new Date(existing.updatedAt)) {
+              mergedMap.set(p.id, { ...p, ownerUid: user.uid });
+            }
+          }
+        }
+
+        const remoteIds = new Set(remoteProjects.map((p) => p.id));
+        const unsyncedLocal = Array.from(mergedMap.values()).filter((p) => !remoteIds.has(p.id));
+
+        for (const p of remoteProjects) {
+          const existing = mergedMap.get(p.id);
+          if (!existing || new Date(p.updatedAt) >= new Date(existing.updatedAt)) {
+            mergedMap.set(p.id, p);
+          }
+        }
+
+        const merged = Array.from(mergedMap.values()).sort(
+          (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+        );
+        saveLocalProjects(merged);
+        setProjects(merged);
+
+        if (remoteActivities.length > 0) {
+          setActivities(remoteActivities);
+        } else if (!allowLocalMerge) {
+          setActivities([]);
+        }
+
+        if (remoteExports.length > 0) {
+          setExportLogs(remoteExports);
+        } else if (!allowLocalMerge) {
+          setExportLogs([]);
+        }
+
+        // Push any unsynced pre-login/same-user local projects to Firestore in background
+        for (const draft of unsyncedLocal) {
+          saveProjectToFirestore(user.uid, draft).catch(() => undefined);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error('Firestore hydration error:', err);
+          notify('error', 'Could not load cloud workspace data. Using local cache.');
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, user, isVerified, notify]);
+
+  const handleToggleTheme = useCallback(() => {
+    setSettings((prev) => {
+      const next: UserSettings = {
+        ...prev,
+        theme: prev.theme === 'dark' ? 'light' : 'dark',
+      };
+      if (authReady && user && isVerified) {
+        saveUserProfileSettings(user, next).catch(() => undefined);
+      }
+      return next;
+    });
+  }, [authReady, user, isVerified]);
+
+  const openAuthModal = useCallback((mode: 'signin' | 'signup' = 'signin') => {
+    setAuthModalMode(mode);
+    setAuthModalOpen(true);
   }, []);
 
   const analyzedProjects = useMemo(() => projects.filter((p) => Boolean(p.analysis)), [projects]);
@@ -233,6 +431,7 @@ export default function App() {
     async (record: ProjectRecord, activityAction?: string) => {
       const updatedRecord: ProjectRecord = {
         ...record,
+        ownerUid: user?.uid || record.ownerUid,
         updatedAt: new Date().toISOString(),
       };
       setProjects((prev) => {
@@ -243,38 +442,49 @@ export default function App() {
         saveLocalProjects(next);
         return next;
       });
+
+      const title = updatedRecord.analysis?.projectTitle || updatedRecord.input.title;
       if (activityAction) {
-        setActivities(
-          recordActivity(
-            updatedRecord.id,
-            updatedRecord.analysis?.projectTitle || updatedRecord.input.title,
-            activityAction
-          )
-        );
+        setActivities(recordActivity(updatedRecord.id, title, activityAction));
       }
       setHasUnsavedChanges(false);
+
+      if (user && isVerified) {
+        try {
+          await saveProjectToFirestore(user.uid, updatedRecord);
+          if (activityAction) {
+            await logActivityToFirestore(user.uid, updatedRecord.id, title, activityAction);
+          }
+        } catch (err) {
+          console.error('Firestore project write failed:', err);
+        }
+      }
+
       try {
         await saveServerProject(updatedRecord);
       } catch {
-        // Already persisted in localStorage; server sync will catch up when reachable
+        // Local & Firestore persistence already handled
       }
     },
-    []
+    [user, isVerified]
   );
 
   const handleRecordExport = useCallback(
     (entry: Omit<ExportLogEntry, 'id' | 'timestamp'>) => {
       const next = recordExportLog(entry);
       setExportLogs(next);
-      setActivities(
-        recordActivity(
-          entry.projectId,
-          entry.projectTitle,
-          `Exported ${entry.reportType === 'client' ? 'Client' : 'Developer'} ${entry.format}`
-        )
-      );
+      const reportLabel = REPORT_TYPE_META[entry.reportType]?.shortLabel || entry.reportType;
+      const actionText = `Exported ${reportLabel} ${entry.format}`;
+      setActivities(recordActivity(entry.projectId, entry.projectTitle, actionText));
+
+      if (user && isVerified) {
+        logExportToFirestore(user.uid, entry).catch(() => undefined);
+        logActivityToFirestore(user.uid, entry.projectId, entry.projectTitle, actionText).catch(
+          () => undefined
+        );
+      }
     },
-    []
+    [user, isVerified]
   );
 
   const handleSubmitAnalysis = async (input: ProjectInput) => {
@@ -287,6 +497,7 @@ export default function App() {
       const openQuestions = analysis.clientQuestions.filter((q) => !q.answered).length;
       const newRecord: ProjectRecord = {
         id,
+        ownerUid: user?.uid,
         input,
         status: openQuestions > 0 ? 'Needs Clarification' : 'Analyzed',
         analysis,
@@ -328,6 +539,7 @@ export default function App() {
     const id = `proj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const draft: ProjectRecord = {
       id,
+      ownerUid: user?.uid,
       input,
       status: 'Draft',
       analysis: null,
@@ -352,6 +564,7 @@ export default function App() {
     project: ProjectRecord,
     target:
       | 'analysis'
+      | 'evidence-explorer'
       | 'questions'
       | 'report'
       | 'analyst-chat'
@@ -374,6 +587,7 @@ export default function App() {
     const copy: ProjectRecord = {
       ...structuredClone(project),
       id: `proj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      ownerUid: user?.uid,
       input: { ...project.input, title: `${project.input.title} (Copy)` },
       analysis: project.analysis
         ? { ...structuredClone(project.analysis), projectTitle: `${baseTitle} (Copy)` }
@@ -406,6 +620,9 @@ export default function App() {
         if (activeProjectId === project.id) {
           setActiveProjectId(null);
           setRoute('dashboard');
+        }
+        if (user && isVerified) {
+          deleteProjectFromFirestore(user.uid, project).catch(() => undefined);
         }
         try {
           await deleteServerProject(project.id);
@@ -638,20 +855,26 @@ export default function App() {
       open: true,
       title: 'Clear all saved project history?',
       description:
-        'All locally stored projects, analyses, export logs, and activity logs will be permanently deleted.',
+        'All saved projects, analyses, export logs, and activity logs for this workspace will be permanently deleted.',
       confirmLabel: 'Clear Everything',
       destructive: true,
       onConfirm: async () => {
         setConfirmState((s) => ({ ...s, open: false }));
-        const ids = projects.map((p) => p.id);
+        const existingProjects = [...projects];
+        const preservedTheme = settings.theme;
         clearAllLocalData();
+        saveSettings({ ...settings, theme: preservedTheme });
         setProjects([]);
         setActivities([]);
         setExportLogs([]);
         setActiveProjectId(null);
-        for (const id of ids) {
+
+        for (const proj of existingProjects) {
+          if (user && isVerified) {
+            deleteProjectFromFirestore(user.uid, proj).catch(() => undefined);
+          }
           try {
-            await deleteServerProject(id);
+            await deleteServerProject(proj.id);
           } catch {
             // ignore
           }
@@ -661,13 +884,28 @@ export default function App() {
     });
   };
 
+  const handleExportWorkspaceBackup = useCallback(() => {
+    const blob = new Blob([JSON.stringify({ settings, projects }, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `briefready-workspace-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    notify('success', 'Workspace backup JSON exported');
+  }, [settings, projects, notify]);
+
   const renderEmptyAnalyzedState = (featureName: string) => (
     <div className="mx-auto max-w-xl br-card p-10 text-center space-y-4">
-      <FileText className="h-9 w-9 text-[#2447A8] mx-auto" />
-      <h2 className="font-display text-lg font-bold text-[#172033]">
+      <FileText className="h-9 w-9 text-[#2447A8] dark:text-blue-400 mx-auto" />
+      <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
         No Analyzed Project Selected
       </h2>
-      <p className="text-sm text-[#475467]">
+      <p className="text-sm text-slate-600 dark:text-slate-300">
         Create and analyze a project request first to open {featureName}.
       </p>
       <button
@@ -685,6 +923,40 @@ export default function App() {
     </div>
   );
 
+  const renderAuthGate = () => (
+    <div className="mx-auto max-w-xl br-card p-10 text-center space-y-5">
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#2447A8] dark:text-blue-400">
+        <Lock className="h-6 w-6" />
+      </div>
+      <div className="space-y-2">
+        <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+          Sign in to access your BriefReady workspace
+        </h2>
+        <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          Your projects, requirement analyses, version snapshots, and export history are scoped
+          privately to your account and synced securely via Cloud Firestore.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+        <button
+          type="button"
+          onClick={() => openAuthModal('signin')}
+          className="br-btn-primary px-5 py-2.5 text-sm"
+        >
+          <span>Sign In / Create Account</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setRoute('brief-review')}
+          className="br-btn-secondary px-4 py-2.5 text-sm"
+        >
+          <FileCheck2 className="h-4 w-4" />
+          <span>Try Quick Brief Review</span>
+        </button>
+      </div>
+    </div>
+  );
+
   if (activeShareToken) {
     return (
       <SharedReportView
@@ -698,30 +970,14 @@ export default function App() {
     );
   }
 
-  const handleExportWorkspaceBackup = useCallback(() => {
-    const blob = new Blob([JSON.stringify({ settings, projects }, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `briefready-workspace-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-    notify('success', 'Workspace backup JSON exported');
-  }, [settings, projects, notify]);
-
   if (route === 'landing') {
     return (
       <WorkspaceErrorBoundary onResetHome={() => setRoute('landing')}>
         <LandingPage
           projectCount={projects.length}
           userSettings={settings}
-          onUpdateWorkspaceProfile={(patch) =>
-            setSettings((prev) => ({ ...prev, ...patch, theme: 'light' }))
-          }
+          onToggleTheme={handleToggleTheme}
+          onOpenAuthModal={openAuthModal}
           onStartAnalyzing={() => {
             setPrefillInput(null);
             setAnalysisError(null);
@@ -734,6 +990,13 @@ export default function App() {
             setAnalysisError(null);
             setRoute('new-analysis');
           }}
+          onNotify={notify}
+        />
+        <AuthModal
+          open={authModalOpen}
+          initialMode={authModalMode}
+          onClose={() => setAuthModalOpen(false)}
+          onSuccess={() => notify('success', 'Signed in — cloud workspace sync enabled')}
         />
         <ToastContainer
           toasts={toasts}
@@ -742,6 +1005,15 @@ export default function App() {
       </WorkspaceErrorBoundary>
     );
   }
+
+  const requiresAuthGate = authReady && !user && PROTECTED_WORKSPACE_ROUTES.includes(route);
+  const isSettingsRoute =
+    route === 'settings-profile' ||
+    route === 'settings-account' ||
+    route === 'settings-appearance' ||
+    route === 'settings-language' ||
+    route === 'settings-preferences' ||
+    route === 'settings-help';
 
   return (
     <WorkspaceErrorBoundary onResetHome={() => setRoute('landing')}>
@@ -755,6 +1027,8 @@ export default function App() {
           setHasUnsavedChanges(false);
         }}
         userSettings={settings}
+        onToggleTheme={handleToggleTheme}
+        onOpenAuthModal={() => openAuthModal('signin')}
         activities={activities}
         onOpenNotificationsProject={(projectId) => {
           const target = projects.find((p) => p.id === projectId);
@@ -767,198 +1041,219 @@ export default function App() {
         onExportBackup={handleExportWorkspaceBackup}
         hasUnsavedChanges={hasUnsavedChanges}
       >
-        {route === 'brief-review' && <BriefReviewView onNotify={notify} />}
+        {requiresAuthGate ? (
+          renderAuthGate()
+        ) : (
+          <>
+            {route === 'brief-review' && <BriefReviewView onNotify={notify} />}
 
-        {route === 'dashboard' && (
-          <DashboardView
-            projects={projects}
-            activities={activities}
-            exportLogs={exportLogs}
-            settings={settings}
-            onNewAnalysis={() => {
-              setPrefillInput(null);
-              setAnalysisError(null);
-              setRoute('new-analysis');
-            }}
-            onOpenDocAnalyzer={() => {
-              setPrefillInput(null);
-              setAnalysisError(null);
-              setRoute('document-analyzer');
-            }}
-            onOpenProject={handleOpenProject}
-            onDuplicateProject={handleDuplicateProject}
-            onDeleteProject={handleDeleteProject}
-            onOpenProjects={() => setRoute('projects')}
-            onOpenExportHistory={() => setRoute('export-history')}
-          />
-        )}
+            {route === 'dashboard' && (
+              <DashboardView
+                projects={projects}
+                activities={activities}
+                exportLogs={exportLogs}
+                settings={settings}
+                onNewAnalysis={() => {
+                  setPrefillInput(null);
+                  setAnalysisError(null);
+                  setRoute('new-analysis');
+                }}
+                onOpenDocAnalyzer={() => {
+                  setPrefillInput(null);
+                  setAnalysisError(null);
+                  setRoute('document-analyzer');
+                }}
+                onOpenProject={handleOpenProject}
+                onDuplicateProject={handleDuplicateProject}
+                onDeleteProject={handleDeleteProject}
+                onOpenProjects={() => setRoute('projects')}
+                onOpenExportHistory={() => setRoute('export-history')}
+              />
+            )}
 
-        {(route === 'new-analysis' || route === 'document-analyzer') && (
-          <NewAnalysisView
-            key={`${route}-${prefillInput?.title || 'blank'}`}
-            initialInput={prefillInput}
-            defaultLanguage={settings.preferredLanguage}
-            aiConfigured={aiConfigured}
-            isAnalyzing={isAnalyzing}
-            analysisError={analysisError}
-            standaloneUploadMode={route === 'document-analyzer'}
-            onSubmitAnalysis={handleSubmitAnalysis}
-            onSaveDraft={handleSaveDraft}
-            onNotify={notify}
-          />
-        )}
+            {(route === 'new-analysis' || route === 'document-analyzer') && (
+              <NewAnalysisView
+                key={`${route}-${prefillInput?.title || 'blank'}`}
+                initialInput={prefillInput}
+                defaultLanguage={settings.preferredLanguage}
+                aiConfigured={aiConfigured}
+                isAnalyzing={isAnalyzing}
+                analysisError={analysisError}
+                standaloneUploadMode={route === 'document-analyzer'}
+                onSubmitAnalysis={handleSubmitAnalysis}
+                onSaveDraft={handleSaveDraft}
+                onNotify={notify}
+              />
+            )}
 
-        {route === 'analysis' &&
-          (activeProject?.analysis ? (
-            <AnalysisResultsView
-              project={activeProject}
-              isRegeneratingSection={isRegeneratingSection}
-              onUpdateAnalysis={handleUpdateAnalysis}
-              onRegenerateSection={handleRegenerateSection}
-              onSaveProject={handleSaveActiveProject}
-              onNavigateQuestions={() => setRoute('questions')}
-              onNavigateReport={() => setRoute('report')}
-              onNavigateAnalystChat={() => setRoute('analyst-chat')}
-              onNavigateRiskAnalysis={() => setRoute('risk-analysis')}
-              onNotify={notify}
-            />
-          ) : (
-            renderEmptyAnalyzedState('Requirement Analyzer')
-          ))}
+            {route === 'analysis' &&
+              (activeProject?.analysis ? (
+                <AnalysisResultsView
+                  project={activeProject}
+                  isRegeneratingSection={isRegeneratingSection}
+                  onUpdateAnalysis={handleUpdateAnalysis}
+                  onRegenerateSection={handleRegenerateSection}
+                  onSaveProject={handleSaveActiveProject}
+                  onNavigateEvidenceExplorer={() => setRoute('evidence-explorer')}
+                  onNavigateQuestions={() => setRoute('questions')}
+                  onNavigateReport={() => setRoute('report')}
+                  onNavigateAnalystChat={() => setRoute('analyst-chat')}
+                  onNavigateRiskAnalysis={() => setRoute('risk-analysis')}
+                  onNotify={notify}
+                />
+              ) : (
+                renderEmptyAnalyzedState('Requirement Analyzer')
+              ))}
 
-        {route === 'analyst-chat' && (
-          <AnalystChatView
-            project={activeProject}
-            analyzedProjects={analyzedProjects}
-            onSelectProject={(id) => setActiveProjectId(id)}
-            onUpdateChatHistory={handleUpdateChatHistory}
-            onNewAnalysis={() => {
-              setPrefillInput(null);
-              setRoute('new-analysis');
-            }}
-            onNotify={notify}
-          />
-        )}
+            {route === 'evidence-explorer' &&
+              (activeProject?.analysis ? (
+                <EvidenceExplorerView
+                  project={activeProject}
+                  onUpdateAnalysis={handleUpdateAnalysis}
+                  onNotify={notify}
+                />
+              ) : (
+                renderEmptyAnalyzedState('Evidence Explorer')
+              ))}
 
-        {route === 'risk-analysis' && (
-          <RiskAndDependencyView
-            project={activeProject}
-            analyzedProjects={analyzedProjects}
-            onSelectProject={(id) => setActiveProjectId(id)}
-            onUpdateAnalysis={handleUpdateAnalysis}
-            onNotify={notify}
-          />
-        )}
+            {route === 'analyst-chat' && (
+              <AnalystChatView
+                project={activeProject}
+                analyzedProjects={analyzedProjects}
+                onSelectProject={(id) => setActiveProjectId(id)}
+                onUpdateChatHistory={handleUpdateChatHistory}
+                onNewAnalysis={() => {
+                  setPrefillInput(null);
+                  setRoute('new-analysis');
+                }}
+                onNotify={notify}
+              />
+            )}
 
-        {route === 'questions' &&
-          (activeProject?.analysis ? (
-            <ClientQuestionsView
-              projectTitle={activeProject.analysis.projectTitle}
-              questions={activeProject.analysis.clientQuestions}
-              isReanalyzing={isReanalyzing}
-              onUpdateQuestions={handleUpdateQuestions}
-              onReanalyzeWithAnswers={handleReanalyzeWithAnswers}
-            />
-          ) : (
-            renderEmptyAnalyzedState('Client Clarification Q&A')
-          ))}
+            {route === 'risk-analysis' && (
+              <RiskAndDependencyView
+                project={activeProject}
+                analyzedProjects={analyzedProjects}
+                onSelectProject={(id) => setActiveProjectId(id)}
+                onUpdateAnalysis={handleUpdateAnalysis}
+                onNotify={notify}
+              />
+            )}
 
-        {(route === 'report' ||
-          route === 'client-reports' ||
-          route === 'technical-reports') &&
-          (activeProject?.analysis ? (
-            <ReportWorkspaceView
-              project={activeProject}
-              settings={settings}
-              forcedReportType={
-                route === 'client-reports'
-                  ? 'client'
-                  : route === 'technical-reports'
-                  ? 'developer'
-                  : undefined
-              }
-              hasUnsavedChanges={hasUnsavedChanges}
-              onUpdateProjectDraft={handleUpdateReportDraft}
-              onSaveProject={handleSaveActiveProject}
-              onRestoreOriginal={handleRestoreOriginal}
-              onToggleShare={handleToggleShare}
-              onRecordExport={handleRecordExport}
-              onNotify={notify}
-            />
-          ) : (
-            renderEmptyAnalyzedState('Document Studio')
-          ))}
+            {route === 'questions' &&
+              (activeProject?.analysis ? (
+                <ClientQuestionsView
+                  projectTitle={activeProject.analysis.projectTitle}
+                  questions={activeProject.analysis.clientQuestions}
+                  isReanalyzing={isReanalyzing}
+                  onUpdateQuestions={handleUpdateQuestions}
+                  onReanalyzeWithAnswers={handleReanalyzeWithAnswers}
+                />
+              ) : (
+                renderEmptyAnalyzedState('Client Clarification Q&A')
+              ))}
 
-        {route === 'versions' && (
-          <VersionHistoryView
-            project={activeProject}
-            analyzedProjects={analyzedProjects}
-            onSelectProject={(id) => setActiveProjectId(id)}
-            onRestoreVersion={handleRestoreVersion}
-          />
-        )}
+            {(route === 'report' ||
+              route === 'client-reports' ||
+              route === 'technical-reports') &&
+              (activeProject?.analysis ? (
+                <ReportWorkspaceView
+                  project={activeProject}
+                  settings={settings}
+                  forcedReportType={
+                    route === 'client-reports'
+                      ? 'client'
+                      : route === 'technical-reports'
+                      ? 'developer'
+                      : undefined
+                  }
+                  hasUnsavedChanges={hasUnsavedChanges}
+                  onUpdateProjectDraft={handleUpdateReportDraft}
+                  onSaveProject={handleSaveActiveProject}
+                  onRestoreOriginal={handleRestoreOriginal}
+                  onToggleShare={handleToggleShare}
+                  onRecordExport={handleRecordExport}
+                  onNotify={notify}
+                />
+              ) : (
+                renderEmptyAnalyzedState('Document Studio')
+              ))}
 
-        {(route === 'projects' ||
-          route === 'recent-projects' ||
-          route === 'saved-reports') && (
-          <ProjectsView
-            projects={projects}
-            filterMode={
-              route === 'recent-projects'
-                ? 'recent'
-                : route === 'saved-reports'
-                ? 'saved-reports'
-                : 'all'
-            }
-            onNewAnalysis={() => {
-              setPrefillInput(null);
-              setAnalysisError(null);
-              setRoute('new-analysis');
-            }}
-            onOpenProject={handleOpenProject}
-            onRenameProject={handleRenameProject}
-            onDuplicateProject={handleDuplicateProject}
-            onDeleteProject={handleDeleteProject}
-            onRecordExport={handleRecordExport}
-            onNotify={notify}
-          />
-        )}
+            {route === 'versions' && (
+              <VersionHistoryView
+                project={activeProject}
+                analyzedProjects={analyzedProjects}
+                onSelectProject={(id) => setActiveProjectId(id)}
+                onRestoreVersion={handleRestoreVersion}
+              />
+            )}
 
-        {route === 'export-history' && (
-          <ExportHistoryView
-            logs={exportLogs}
-            projects={projects}
-            onOpenProjectReport={(proj) => {
-              setActiveProjectId(proj.id);
-              setRoute('report');
-            }}
-            onNotify={notify}
-          />
-        )}
+            {(route === 'projects' ||
+              route === 'recent-projects' ||
+              route === 'saved-reports') && (
+              <ProjectsView
+                projects={projects}
+                filterMode={
+                  route === 'recent-projects'
+                    ? 'recent'
+                    : route === 'saved-reports'
+                    ? 'saved-reports'
+                    : 'all'
+                }
+                onNewAnalysis={() => {
+                  setPrefillInput(null);
+                  setAnalysisError(null);
+                  setRoute('new-analysis');
+                }}
+                onOpenProject={handleOpenProject}
+                onRenameProject={handleRenameProject}
+                onDuplicateProject={handleDuplicateProject}
+                onDeleteProject={handleDeleteProject}
+                onRecordExport={handleRecordExport}
+                onNotify={notify}
+              />
+            )}
 
-        {(route === 'settings-preferences' ||
-          route === 'settings-language' ||
-          route === 'settings-account') && (
-          <SettingsView
-            settings={settings}
-            projects={projects}
-            aiConfigured={aiConfigured}
-            pdfEngine={pdfEngine}
-            activeSection={
-              route === 'settings-language'
-                ? 'language'
-                : route === 'settings-account'
-                ? 'account'
-                : 'preferences'
-            }
-            onUpdateSettings={(next) => {
-              setSettings({ ...next, theme: 'light' });
-              notify('success', 'Preferences saved');
-            }}
-            onClearHistory={handleClearHistory}
-          />
+            {route === 'export-history' && (
+              <ExportHistoryView
+                logs={exportLogs}
+                projects={projects}
+                onOpenProjectReport={(proj) => {
+                  setActiveProjectId(proj.id);
+                  setRoute('report');
+                }}
+                onNotify={notify}
+              />
+            )}
+
+            {isSettingsRoute && (
+              <SettingsView
+                settings={settings}
+                projects={projects}
+                aiConfigured={aiConfigured}
+                pdfEngine={pdfEngine}
+                activeSection={getSettingsSectionFromRoute(route)}
+                onUpdateSettings={(next) => {
+                  setSettings(next);
+                  if (authReady && user && isVerified) {
+                    saveUserProfileSettings(user, next).catch(() => undefined);
+                  }
+                  notify('success', 'Settings saved');
+                }}
+                onOpenAuthModal={() => openAuthModal('signin')}
+                onClearHistory={handleClearHistory}
+              />
+            )}
+          </>
         )}
       </AppShell>
+
+      <AuthModal
+        open={authModalOpen}
+        initialMode={authModalMode}
+        onClose={() => setAuthModalOpen(false)}
+        onSuccess={() => notify('success', 'Signed in — cloud workspace sync enabled')}
+      />
 
       <ConfirmDialog
         open={confirmState.open}

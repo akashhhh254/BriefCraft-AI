@@ -1,4 +1,5 @@
 import { GoogleGenAI, Type } from '@google/genai';
+import { z } from 'zod';
 import type {
   AnalysisData,
   BriefReviewConfirmedItem,
@@ -17,6 +18,75 @@ import type {
 } from '../src/types/briefready.ts';
 
 const MODEL_NAME = 'gemini-4-hydrogen';
+
+const AnalysisJsonEnvelopeSchema = z.object({
+  projectTitle: z.string().optional(),
+  executiveSummary: z.string().optional(),
+  projectOverview: z.string().optional(),
+  problemStatement: z.string().optional(),
+  confirmedRequirements: z.array(z.record(z.string(), z.unknown())).optional(),
+  missingRequirements: z.array(z.record(z.string(), z.unknown())).optional(),
+  ambiguousRequirements: z.array(z.record(z.string(), z.unknown())).optional(),
+  contradictions: z.array(z.record(z.string(), z.unknown())).optional(),
+  scopeCreepItems: z.array(z.record(z.string(), z.unknown())).optional(),
+  assumptions: z.array(z.record(z.string(), z.unknown())).optional(),
+  functionalRequirements: z.array(z.record(z.string(), z.unknown())).optional(),
+  nonFunctionalRequirements: z.array(z.record(z.string(), z.unknown())).optional(),
+  userRoles: z.array(z.record(z.string(), z.unknown())).optional(),
+  technicalRecommendations: z.array(z.record(z.string(), z.unknown())).optional(),
+  coreModules: z.array(z.record(z.string(), z.unknown())).optional(),
+  userWorkflow: z.array(z.record(z.string(), z.unknown())).optional(),
+  databaseRequirements: z.array(z.record(z.string(), z.unknown())).optional(),
+  apiRequirements: z.array(z.record(z.string(), z.unknown())).optional(),
+  securityRequirements: z.array(z.record(z.string(), z.unknown())).optional(),
+  risks: z.array(z.record(z.string(), z.unknown())).optional(),
+  clientQuestions: z.array(z.record(z.string(), z.unknown())).optional(),
+  projectScope: z.record(z.string(), z.unknown()).optional(),
+  acceptanceCriteria: z.array(z.record(z.string(), z.unknown())).optional(),
+  developmentMilestones: z.array(z.record(z.string(), z.unknown())).optional(),
+  finalProjectBrief: z.string().optional(),
+  recommendedNextSteps: z.array(z.unknown()).optional(),
+  readinessAssessment: z.record(z.string(), z.unknown()).optional(),
+});
+
+const BriefReviewJsonEnvelopeSchema = z.object({
+  projectTypeDetected: z.string().min(1),
+  confirmed: z.array(
+    z.object({
+      requirement: z.string(),
+      evidence: z.string(),
+    })
+  ),
+  unclear: z.array(
+    z.object({
+      statement: z.string(),
+      evidence: z.string(),
+      issue: z.string(),
+      confidence: z.string(),
+      riskPriority: z.string(),
+    })
+  ),
+  missing: z.array(
+    z.object({
+      gap: z.string(),
+      reason: z.string(),
+    })
+  ),
+  questions: z.array(
+    z.object({
+      question: z.string(),
+      gapRef: z.string(),
+      riskPriority: z.string(),
+      whyNeeded: z.string(),
+    })
+  ),
+  brief: z.object({
+    projectSummary: z.string(),
+    confirmedDeliverables: z.array(z.string()),
+    itemsToClarify: z.array(z.string()),
+    awaitingClientDetails: z.array(z.string()),
+  }),
+});
 
 function getAiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
@@ -442,21 +512,35 @@ function computeTransparentReadiness(
   missingCount: number,
   ambiguousCount: number,
   contradictionCount: number,
-  acceptanceCount: number,
-  techCount: number
+  techCount: number,
+  hasBudget: boolean,
+  hasTimeline: boolean
 ): ReadinessAssessment {
   const aiCriteria = Array.isArray(raw.readinessAssessment?.criteria)
     ? raw.readinessAssessment!.criteria
-        .map((c) => ({
-          label: String(c?.label ?? 'Completeness'),
-          score: Math.max(0, Math.min(Number(c?.maxScore ?? 20), Math.round(Number(c?.score ?? 0)))),
-          maxScore: Math.max(5, Math.round(Number(c?.maxScore ?? 20))),
-          note: String(c?.note ?? ''),
-        }))
-        .slice(0, 5)
+        .map((c) => {
+          const maxScore = Math.max(5, Math.round(Number(c?.maxScore ?? 20)));
+          const score = Math.max(0, Math.min(maxScore, Math.round(Number(c?.score ?? 0))));
+          return {
+            label: String(c?.label ?? 'Completeness'),
+            score,
+            maxScore,
+            note: String(c?.note ?? ''),
+          };
+        })
+        .slice(0, 6)
     : [];
 
-  if (aiCriteria.length >= 4) {
+  const requiredSixLabels = [
+    'Objective Clarity',
+    'Requirement Completeness',
+    'Scope Clarity',
+    'Deadline Clarity',
+    'Budget Clarity',
+    'Technical Clarity',
+  ];
+
+  if (aiCriteria.length >= 6) {
     const totalScore = aiCriteria.reduce((acc, c) => acc + c.score, 0);
     const totalMax = aiCriteria.reduce((acc, c) => acc + c.maxScore, 0);
     const normalized =
@@ -474,20 +558,59 @@ function computeTransparentReadiness(
       level,
       explanation:
         String(raw.readinessAssessment?.explanation ?? '').trim() ||
-        `Calculated across ${aiCriteria.length} specification clarity criteria. This score reflects documentation completeness—not an objective guarantee of delivery success.`,
+        `Calculated across 6 specification clarity dimensions (${requiredSixLabels.join(', ')}). Reflects documentation completeness—not a guarantee of project success.`,
       criteria: aiCriteria,
     };
   }
 
-  const reqComplete = Math.max(2, Math.min(20, confirmedCount * 3 - missingCount));
-  const scopeClarity = Math.max(2, Math.min(20, 20 - ambiguousCount * 3 - contradictionCount * 4));
-  const techClarity = Math.max(2, Math.min(20, techCount * 3));
-  const bizClarity = Math.max(4, Math.min(20, confirmedCount > 0 ? 14 : 6));
-  const acClarity = Math.max(2, Math.min(20, acceptanceCount * 3));
-  const score = Math.max(
-    10,
-    Math.min(100, reqComplete + scopeClarity + techClarity + bizClarity + acClarity)
-  );
+  const objectiveClarity = Math.max(3, Math.min(20, confirmedCount > 0 ? 12 + Math.min(8, confirmedCount * 2) : 5));
+  const reqCompleteness = Math.max(2, Math.min(20, confirmedCount * 3 - Math.min(8, missingCount)));
+  const scopeClarity = Math.max(2, Math.min(20, 18 - ambiguousCount * 2 - contradictionCount * 4));
+  const deadlineClarity = hasTimeline ? 13 : 3;
+  const budgetClarity = hasBudget ? 13 : 3;
+  const technicalClarity = Math.max(2, Math.min(10, techCount * 2));
+
+  const criteria = [
+    {
+      label: 'Objective Clarity',
+      score: objectiveClarity,
+      maxScore: 20,
+      note: 'Derived from stated problem statement, domain, and target users',
+    },
+    {
+      label: 'Requirement Completeness',
+      score: reqCompleteness,
+      maxScore: 20,
+      note: `${confirmedCount} verified confirmed items vs ${missingCount} missing gaps`,
+    },
+    {
+      label: 'Scope Clarity',
+      score: scopeClarity,
+      maxScore: 20,
+      note: `${ambiguousCount} ambiguities and ${contradictionCount} contradictions detected`,
+    },
+    {
+      label: 'Deadline Clarity',
+      score: deadlineClarity,
+      maxScore: 15,
+      note: hasTimeline ? 'Target timeline or launch window specified' : 'Not mentioned in the original request',
+    },
+    {
+      label: 'Budget Clarity',
+      score: budgetClarity,
+      maxScore: 15,
+      note: hasBudget ? 'Budget parameters stated in brief' : 'Not mentioned in the original request',
+    },
+    {
+      label: 'Technical Clarity',
+      score: technicalClarity,
+      maxScore: 10,
+      note: `${techCount} architecture layers mapped`,
+    },
+  ];
+
+  const totalScore = criteria.reduce((sum, c) => sum + c.score, 0);
+  const score = Math.max(5, Math.min(100, totalScore));
   const level: ReadinessAssessment['level'] =
     score >= 80
       ? 'Development Ready'
@@ -501,76 +624,101 @@ function computeTransparentReadiness(
     score,
     level,
     explanation:
-      'Transparent heuristic calculated across requirement completeness, scope clarity, technical clarity, business objective clarity, and acceptance criteria completeness. It indicates specification readiness only and is not a guarantee of project success.',
-    criteria: [
-      {
-        label: 'Requirement Completeness',
-        score: reqComplete,
-        maxScore: 20,
-        note: `${confirmedCount} confirmed items vs ${missingCount} missing gaps`,
-      },
-      {
-        label: 'Scope Clarity',
-        score: scopeClarity,
-        maxScore: 20,
-        note: `${ambiguousCount} ambiguities and ${contradictionCount} contradictions`,
-      },
-      {
-        label: 'Technical Clarity',
-        score: techClarity,
-        maxScore: 20,
-        note: `${techCount} architecture layers scoped`,
-      },
-      {
-        label: 'Business Objective Clarity',
-        score: bizClarity,
-        maxScore: 20,
-        note: 'Derived from problem statement and target audience specificity',
-      },
-      {
-        label: 'Acceptance Criteria Completeness',
-        score: acClarity,
-        maxScore: 20,
-        note: `${acceptanceCount} testable acceptance criteria defined`,
-      },
-    ],
+      'Transparent 6-dimension specification readiness assessment across Objective Clarity, Requirement Completeness, Scope Clarity, Deadline Clarity, Budget Clarity, and Technical Clarity. Measures brief readiness only—not an objective guarantee of project success.',
+    criteria,
   };
 }
 
-export function normalizeAnalysisData(raw: unknown, fallbackTitle: string): AnalysisData {
+export function normalizeAnalysisData(
+  raw: unknown,
+  fallbackTitle: string,
+  sourceCorpus?: string,
+  inputMeta?: Partial<ProjectInput>
+): AnalysisData {
   const obj = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
   const arr = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
   const str = (v: unknown, fb = ''): string => (typeof v === 'string' && v.trim() ? v.trim() : fb);
 
-  const confirmedRequirements = arr<Record<string, unknown>>(obj.confirmedRequirements).map(
-    (item, i) => ({
-      id: str(item?.id, `cr-${i + 1}`),
-      title: str(item?.title, `Requirement ${i + 1}`),
-      description: str(item?.description),
-      priority: sanitizePriority(item?.priority),
-      evidence: str(item?.evidence, 'Explicitly stated in project input'),
-      status: (item?.status as 'Confirmed' | 'In Review' | 'Deferred') || 'Confirmed',
-    })
-  );
+  const normalizedCorpus = (sourceCorpus ?? '').trim();
+  const hasCorpusForVerification = normalizedCorpus.length > 0;
+
+  const confirmedRequirements: AnalysisData['confirmedRequirements'] = [];
+  const downgradedAmbiguous: AnalysisData['ambiguousRequirements'] = [];
+
+  arr<Record<string, unknown>>(obj.confirmedRequirements).forEach((item, i) => {
+    const title = str(item?.title, `Requirement ${i + 1}`);
+    const description = str(item?.description);
+    const rawEvidence = str(item?.evidence);
+    const priority = sanitizePriority(item?.priority);
+    const isVerified = hasCorpusForVerification
+      ? rawEvidence.length > 0 && normalizedCorpus.includes(rawEvidence)
+      : Boolean(rawEvidence);
+
+    if (!hasCorpusForVerification || isVerified) {
+      confirmedRequirements.push({
+        id: str(item?.id, `cr-${i + 1}`),
+        title,
+        description,
+        priority,
+        evidence: rawEvidence || 'Explicitly stated in project input',
+        evidenceVerified: true,
+        confidence: 'High',
+        status: (item?.status as 'Confirmed' | 'In Review' | 'Deferred') || 'Confirmed',
+        originalClassification: 'Confirmed',
+      });
+    } else {
+      downgradedAmbiguous.push({
+        id: str(item?.id, `ar-dg-${i + 1}`),
+        statement: `${title}${description ? ` — ${description}` : ''}`,
+        evidence: rawEvidence,
+        evidenceVerified: false,
+        downgradedFromConfirmed: true,
+        confidence: 'Low',
+        verificationNote:
+          'Downgraded from Confirmed: quoted evidence could not be verified verbatim in the client request.',
+        ambiguity:
+          'Quoted source sentence did not match verbatim in the submitted project text.',
+        clarificationNeeded:
+          'Confirm with the client whether this requirement is explicitly requested for Phase 1.',
+        priority,
+        originalClassification: 'Unclear',
+      });
+    }
+  });
 
   const missingRequirements = arr<Record<string, unknown>>(obj.missingRequirements).map(
     (item, i) => ({
       id: str(item?.id, `mr-${i + 1}`),
       detail: str(item?.detail),
-      reason: str(item?.reason),
+      reason: str(item?.reason, 'Not mentioned in the original request.'),
       importance: sanitizePriority(item?.importance),
+      notMentionedLabel: 'Not mentioned in the original request.',
+      originalClassification: 'Missing' as const,
     })
   );
 
-  const ambiguousRequirements = arr<Record<string, unknown>>(obj.ambiguousRequirements).map(
-    (item, i) => ({
-      id: str(item?.id, `ar-${i + 1}`),
-      statement: str(item?.statement),
-      ambiguity: str(item?.ambiguity),
-      clarificationNeeded: str(item?.clarificationNeeded),
-      priority: sanitizePriority(item?.priority),
-    })
+  const rawAmbiguous = arr<Record<string, unknown>>(obj.ambiguousRequirements).map(
+    (item, i) => {
+      const statement = str(item?.statement);
+      const rawEvidence = str(item?.evidence);
+      const evidenceVerified = hasCorpusForVerification
+        ? rawEvidence.length > 0 && normalizedCorpus.includes(rawEvidence)
+        : false;
+      return {
+        id: str(item?.id, `ar-${i + 1}`),
+        statement,
+        evidence: rawEvidence,
+        evidenceVerified,
+        confidence: (evidenceVerified ? 'Medium' : 'Low') as 'Medium' | 'Low',
+        ambiguity: str(item?.ambiguity),
+        clarificationNeeded: str(item?.clarificationNeeded),
+        priority: sanitizePriority(item?.priority),
+        originalClassification: 'Unclear' as const,
+      };
+    }
   );
+
+  const ambiguousRequirements = [...downgradedAmbiguous, ...rawAmbiguous];
 
   const contradictions = arr<Record<string, unknown>>(obj.contradictions).map((item, i) => ({
     id: str(item?.id, `ct-${i + 1}`),
@@ -730,14 +878,18 @@ export function normalizeAnalysisData(raw: unknown, fallbackTitle: string): Anal
     })
   );
 
+  const hasBudget = Boolean(inputMeta?.budget?.trim()) || /\b(\$|usd|inr|rs\.?|budget|cost)\b/i.test(normalizedCorpus);
+  const hasTimeline = Boolean(inputMeta?.timeline?.trim()) || /\b(week|month|day|deadline|launch by|q[1-4])\b/i.test(normalizedCorpus);
+
   const readinessAssessment = computeTransparentReadiness(
     obj as Partial<AnalysisData>,
     confirmedRequirements.length,
     missingRequirements.length,
     ambiguousRequirements.length,
     contradictions.length,
-    acceptanceCriteria.length,
-    technicalRecommendations.length
+    technicalRecommendations.length,
+    hasBudget,
+    hasTimeline
   );
 
   return {
@@ -783,23 +935,24 @@ function buildSystemInstruction(language: ProjectInput['language']): string {
 Your job is to convert unstructured, vague, incomplete, or detailed project requests into rigorous, truthful, structured software requirements documentation.
 
 STRICT ANALYSIS RULES (NON-NEGOTIABLE):
-1. Evidence-First Truthfulness: Extract ONLY explicitly stated facts into "confirmedRequirements", quoting or referencing exact input text in "evidence". Never treat assumptions or recommendations as confirmed client decisions.
-2. Never Fabricate Missing Decisions: If budget, deadline, team size, tech stack, payment gateway, compliance rules, or hosting were NOT provided by the client, do NOT invent them. Record those gaps in "missingRequirements" and generate targeted questions in "clientQuestions".
+1. Evidence-First Truthfulness: Extract ONLY explicitly stated facts into "confirmedRequirements". The "evidence" field MUST be an EXACT, VERBATIM substring copied character-for-character from the submitted project text (no paraphrasing, no ellipses). Never treat assumptions or technical recommendations as confirmed client decisions.
+2. Never Fabricate Missing Decisions: If budget, deadline, team size, tech stack, payment gateway, compliance rules, or hosting were NOT provided by the client, do NOT invent them. Record those gaps in "missingRequirements" (explicitly noting "Not mentioned in the original request." in the reason when absent) and generate targeted questions in "clientQuestions".
 3. Separate Missing vs. Ambiguous:
    - "missingRequirements": Necessary details completely absent from the input.
-   - "ambiguousRequirements": Statements present in the input that can be interpreted in multiple ways.
+   - "ambiguousRequirements": Statements present in the input that are vague, subjective ("fast", "modern", "good", "user-friendly"), or interpretable in multiple ways.
 4. Contradiction Detector: Check carefully for conflicting statements and populate "contradictions" with statementA, statementB, conflictExplanation, resolutionNeeded, and suggestedQuestion. Return [] if none exist.
 5. Scope Creep Detector: Identify nice-to-have, late-phase, or implied requests that sit outside a focused Phase 1 MVP / agreed core scope and populate "scopeCreepItems" with decision set to "Needs Approval" or "Out of Scope" (or "In Scope" if explicitly required for core launch).
 6. API & Database Design: Generate realistic "apiRequirements" (method, endpoint, purpose, authRequired, payloadSummary) and "databaseRequirements" aligned to the functional modules.
 7. Module Dependencies: In "coreModules", ensure "dependencies" lists exact names of other modules in "coreModules" where a dependency exists so a dependency graph can be plotted cleanly.
 8. Technical Recommendations Labelled Clearly: All entries in "technicalRecommendations" MUST set "isRecommendationOnly": true.
-9. Transparent 5-Criteria Readiness Assessment: Score exactly 5 criteria (each maxScore: 20, total 100):
-   - "Requirement Completeness" (max 20)
-   - "Scope Clarity" (max 20)
-   - "Technical Clarity" (max 20)
-   - "Business Objective Clarity" (max 20)
-   - "Acceptance Criteria Completeness" (max 20)
-   Explain clearly that this measures specification readiness, not a guarantee of project success.
+9. Transparent 6-Criteria Readiness Assessment: Score exactly 6 criteria totaling 100 maxScore:
+   - "Objective Clarity" (maxScore: 20)
+   - "Requirement Completeness" (maxScore: 20)
+   - "Scope Clarity" (maxScore: 20)
+   - "Deadline Clarity" (maxScore: 15)
+   - "Budget Clarity" (maxScore: 15)
+   - "Technical Clarity" (maxScore: 10)
+   Explain clearly that this measures brief readiness, not a guarantee of project success.
 10. ${langRule}`;
 }
 
@@ -866,7 +1019,19 @@ ${input.description}
       parsed = JSON.parse(jsonMatch[0]);
     }
 
-    return normalizeAnalysisData(parsed, input.title);
+    const validated = AnalysisJsonEnvelopeSchema.parse(parsed);
+    const sourceCorpus = [
+      input.description,
+      input.budget,
+      input.timeline,
+      input.additionalContext,
+      input.targetAudience,
+      input.industry,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    return normalizeAnalysisData(validated, input.title, sourceCorpus, input);
   });
 }
 
@@ -880,6 +1045,10 @@ export async function reanalyzeWithAnswersAI(
   const answered = questions.filter((q) => q.answered && q.answer.trim().length > 0);
   const unanswered = questions.filter((q) => !q.answered || q.answer.trim().length === 0);
 
+  const answersText = answered
+    .map((q, i) => `${i + 1}. [${q.category}] Q: ${q.question}\n   Client Answer: ${q.answer}`)
+    .join('\n');
+
   const prompt = `Re-analyze and update the project documentation while preserving the original project request AND incorporating the client's clarification answers below.
 
 Original Project Title: ${input.title || previousAnalysis.projectTitle}
@@ -891,11 +1060,7 @@ ${input.description}
 --- END ORIGINAL REQUEST ---
 
 --- CLIENT CLARIFICATION ANSWERS (${answered.length} answered) ---
-${
-  answered.length > 0
-    ? answered.map((q, i) => `${i + 1}. [${q.category}] Q: ${q.question}\n   Client Answer: ${q.answer}`).join('\n')
-    : '(No answers provided yet)'
-}
+${answered.length > 0 ? answersText : '(No answers provided yet)'}
 
 --- REMAINING UNANSWERED QUESTIONS (${unanswered.length}) ---
 ${
@@ -921,7 +1086,33 @@ ${
     }
 
     const parsed = JSON.parse(rawText);
-    const normalized = normalizeAnalysisData(parsed, input.title || previousAnalysis.projectTitle);
+    const validated = AnalysisJsonEnvelopeSchema.parse(parsed);
+    const sourceCorpus = [
+      input.description,
+      input.budget,
+      input.timeline,
+      input.additionalContext,
+      answered.map((q) => q.answer).join('\n'),
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const normalized = normalizeAnalysisData(
+      validated,
+      input.title || previousAnalysis.projectTitle,
+      sourceCorpus,
+      {
+        ...input,
+        budget:
+          input.budget ||
+          answered.find((q) => q.category === 'Budget')?.answer ||
+          undefined,
+        timeline:
+          input.timeline ||
+          answered.find((q) => q.category === 'Timeline')?.answer ||
+          undefined,
+      }
+    );
 
     const mergedQuestions: ClientQuestion[] = [];
     for (const prevQ of questions) {
@@ -1371,7 +1562,8 @@ ${clientRequestText}
         parsed = JSON.parse(jsonMatch[0]);
       }
 
-      return validateAndNormalizeBriefReview(parsed, clientRequestText);
+      const validated = BriefReviewJsonEnvelopeSchema.parse(parsed);
+      return validateAndNormalizeBriefReview(validated, clientRequestText);
     } catch (err) {
       lastError = err;
       const msg = err instanceof Error ? err.message : String(err);

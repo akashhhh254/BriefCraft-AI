@@ -22,13 +22,13 @@ export function VersionHistoryView({
   if (!project || versions.length === 0) {
     return (
       <div className="mx-auto max-w-4xl br-card p-8 text-center space-y-4">
-        <GitCompare className="h-8 w-8 text-[#667085] mx-auto" />
-        <p className="text-sm font-semibold text-[#172033]">
+        <GitCompare className="h-8 w-8 text-slate-500 dark:text-slate-400 mx-auto" />
+        <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
           {project
             ? 'No version snapshots yet for this project'
             : 'Select a project to compare versions'}
         </p>
-        <p className="text-xs text-[#475467]">
+        <p className="text-xs text-slate-600 dark:text-slate-300">
           Versions are recorded automatically on initial analysis, client re-analysis, and manual
           saves.
         </p>
@@ -40,11 +40,11 @@ export function VersionHistoryView({
               defaultValue=""
               className="br-input"
             >
-              <option value="" disabled className="bg-white text-[#667085]">
+              <option value="" disabled className="bg-white dark:bg-[#131b2b] text-slate-500 dark:text-slate-400">
                 Choose a project...
               </option>
               {analyzedProjects.map((p) => (
-                <option key={p.id} value={p.id} className="bg-white text-[#172033]">
+                <option key={p.id} value={p.id} className="bg-white dark:bg-[#131b2b] text-slate-900 dark:text-slate-100">
                   {p.analysis?.projectTitle || p.input.title}
                 </option>
               ))}
@@ -85,28 +85,28 @@ export function VersionHistoryView({
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="pb-4 border-b border-[#E4E7EC]">
-        <h1 className="font-display text-2xl font-bold tracking-tight text-[#172033]">
+      <div className="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
           Version History &amp; Comparison
         </h1>
-        <p className="mt-1 text-sm text-[#475467]">
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
           Compare snapshots of {project.analysis?.projectTitle || project.input.title} across
           re-analyses and manual edits.
         </p>
       </div>
 
       {/* Snapshot List */}
-      <div className="br-card divide-y divide-[#E4E7EC]">
+      <div className="br-card divide-y divide-slate-200 dark:divide-slate-800">
         {versions.map((v, i) => (
           <div
             key={v.versionId}
             className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           >
             <div>
-              <p className="text-sm font-semibold text-[#172033]">
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Version {v.versionNumber} · {v.note}
               </p>
-              <p className="mt-0.5 text-xs text-[#667085] font-mono tabular-nums">
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                 {new Date(v.createdAt).toLocaleString()} · Readiness{' '}
                 {v.analysis.readinessAssessment.score}% · Confirmed{' '}
                 {v.analysis.confirmedRequirements.length} · Risks {v.analysis.risks.length}
@@ -119,7 +119,7 @@ export function VersionHistoryView({
                 className={`px-2.5 py-1 text-xs rounded-md border cursor-pointer font-semibold ${
                   baseIdx === i
                     ? 'border-[#2447A8] bg-[#2447A8] text-white'
-                    : 'border-[#D0D5DD] bg-white text-[#475467] hover:bg-[#F7F8FA] hover:text-[#172033]'
+                    : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131b2b] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
                 Base
@@ -130,7 +130,7 @@ export function VersionHistoryView({
                 className={`px-2.5 py-1 text-xs rounded-md border cursor-pointer font-semibold ${
                   targetIdx === i
                     ? 'border-[#2447A8] bg-[#2447A8] text-white'
-                    : 'border-[#D0D5DD] bg-white text-[#475467] hover:bg-[#F7F8FA] hover:text-[#172033]'
+                    : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131b2b] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
                 Compare
@@ -138,7 +138,7 @@ export function VersionHistoryView({
               <button
                 type="button"
                 onClick={() => onRestoreVersion(v)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md border border-[#D0D5DD] bg-white text-[#172033] hover:bg-[#F7F8FA] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131b2b] text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer"
               >
                 <RotateCcw className="h-3 w-3" />
                 <span>Restore</span>
@@ -150,8 +150,8 @@ export function VersionHistoryView({
 
       {/* Comparison Panel */}
       <div className="br-card p-6 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#E4E7EC]">
-          <h2 className="font-display text-base font-bold text-[#172033]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
             Diff: Version {base.versionNumber} → Version {target.versionNumber}
           </h2>
           <span
@@ -160,7 +160,7 @@ export function VersionHistoryView({
                 ? 'text-[#067647]'
                 : readinessDelta < 0
                 ? 'text-[#B42318]'
-                : 'text-[#667085]'
+                : 'text-slate-500 dark:text-slate-400'
             }`}
           >
             Readiness Change: {readinessDelta >= 0 ? `+${readinessDelta}` : readinessDelta} pts
@@ -174,12 +174,12 @@ export function VersionHistoryView({
               Added Requirements ({addedConfirmed.length})
             </h3>
             {addedConfirmed.length === 0 ? (
-              <p className="text-xs text-[#667085]">No new requirements added.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">No new requirements added.</p>
             ) : (
-              <ul className="list-disc pl-5 space-y-1 text-xs text-[#475467]">
+              <ul className="list-disc pl-5 space-y-1 text-xs text-slate-600 dark:text-slate-300">
                 {addedConfirmed.map((r) => (
                   <li key={r.id}>
-                    <strong className="text-[#172033]">{r.title}</strong> — {r.description}
+                    <strong className="text-slate-900 dark:text-slate-100">{r.title}</strong> — {r.description}
                   </li>
                 ))}
               </ul>
@@ -191,12 +191,12 @@ export function VersionHistoryView({
               Modified Requirements ({modifiedConfirmed.length})
             </h3>
             {modifiedConfirmed.length === 0 ? (
-              <p className="text-xs text-[#667085]">No existing requirements modified.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">No existing requirements modified.</p>
             ) : (
-              <ul className="list-disc pl-5 space-y-1 text-xs text-[#475467]">
+              <ul className="list-disc pl-5 space-y-1 text-xs text-slate-600 dark:text-slate-300">
                 {modifiedConfirmed.map((r) => (
                   <li key={r.id}>
-                    <strong className="text-[#172033]">{r.title}</strong> ({r.priority}) —{' '}
+                    <strong className="text-slate-900 dark:text-slate-100">{r.title}</strong> ({r.priority}) —{' '}
                     {r.description}
                   </li>
                 ))}
@@ -209,9 +209,9 @@ export function VersionHistoryView({
               Removed Requirements ({removedConfirmed.length})
             </h3>
             {removedConfirmed.length === 0 ? (
-              <p className="text-xs text-[#667085]">No requirements removed.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">No requirements removed.</p>
             ) : (
-              <ul className="list-disc pl-5 space-y-1 text-xs text-[#475467]">
+              <ul className="list-disc pl-5 space-y-1 text-xs text-slate-600 dark:text-slate-300">
                 {removedConfirmed.map((r) => (
                   <li key={r.id}>{r.title}</li>
                 ))}
@@ -221,13 +221,13 @@ export function VersionHistoryView({
         </div>
 
         {/* Scope & Risk Changes */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-[#E4E7EC]">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-slate-200 dark:border-slate-800">
           <div>
-            <h3 className="text-xs font-bold text-[#172033] mb-2">
+            <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 mb-2">
               Changed Scope ({addedScope.length + removedScope.length})
             </h3>
             {addedScope.length === 0 && removedScope.length === 0 ? (
-              <p className="text-xs text-[#667085]">No In-Scope items changed between versions.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">No In-Scope items changed between versions.</p>
             ) : (
               <ul className="space-y-1 text-xs">
                 {addedScope.map((s, i) => (
@@ -245,11 +245,11 @@ export function VersionHistoryView({
           </div>
 
           <div>
-            <h3 className="text-xs font-bold text-[#172033] mb-2">
+            <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 mb-2">
               Newly Identified Risks ({newRisks.length})
             </h3>
             {newRisks.length === 0 ? (
-              <p className="text-xs text-[#667085]">No new risks added in target version.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">No new risks added in target version.</p>
             ) : (
               <ul className="list-disc pl-5 space-y-1 text-xs text-[#B54708]">
                 {newRisks.map((r) => (
@@ -262,31 +262,31 @@ export function VersionHistoryView({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-[#E4E7EC] text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs">
           <div>
-            <p className="text-[#667085]">Missing Gaps</p>
-            <p className="mt-1 font-mono tabular-nums font-semibold text-[#172033]">
+            <p className="text-slate-500 dark:text-slate-400">Missing Gaps</p>
+            <p className="mt-1 font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
               {base.analysis.missingRequirements.length} →{' '}
               {target.analysis.missingRequirements.length}
             </p>
           </div>
           <div>
-            <p className="text-[#667085]">Ambiguities</p>
-            <p className="mt-1 font-mono tabular-nums font-semibold text-[#172033]">
+            <p className="text-slate-500 dark:text-slate-400">Ambiguities</p>
+            <p className="mt-1 font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
               {base.analysis.ambiguousRequirements.length} →{' '}
               {target.analysis.ambiguousRequirements.length}
             </p>
           </div>
           <div>
-            <p className="text-[#667085]">Functional Reqs</p>
-            <p className="mt-1 font-mono tabular-nums font-semibold text-[#172033]">
+            <p className="text-slate-500 dark:text-slate-400">Functional Reqs</p>
+            <p className="mt-1 font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
               {base.analysis.functionalRequirements.length} →{' '}
               {target.analysis.functionalRequirements.length}
             </p>
           </div>
           <div>
-            <p className="text-[#667085]">Open Questions</p>
-            <p className="mt-1 font-mono tabular-nums font-semibold text-[#172033]">
+            <p className="text-slate-500 dark:text-slate-400">Open Questions</p>
+            <p className="mt-1 font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
               {base.analysis.clientQuestions.filter((q) => !q.answered).length} →{' '}
               {target.analysis.clientQuestions.filter((q) => !q.answered).length}
             </p>

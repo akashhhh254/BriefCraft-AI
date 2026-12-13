@@ -1,8 +1,9 @@
 export type LanguageOption = 'English' | 'Hindi' | 'Hinglish' | 'Bilingual';
 export type Priority = 'Critical' | 'High' | 'Medium' | 'Low';
 export type ProjectStatus = 'Draft' | 'Analyzed' | 'Needs Clarification' | 'Finalized';
-export type ReportType = 'client' | 'developer';
+export type ReportType = 'client' | 'developer' | 'full' | 'checklist' | 'clarification';
 export type ReportTemplate = 'minimal' | 'corporate' | 'developer';
+export type EvidenceClassification = 'Confirmed' | 'Unclear' | 'Missing';
 
 export type QuestionCategory =
   | 'Business Requirements'
@@ -20,7 +21,12 @@ export interface ConfirmedRequirement {
   description: string;
   priority: Priority;
   evidence: string;
+  evidenceVerified?: boolean;
+  confidence?: 'High';
   status?: 'Confirmed' | 'In Review' | 'Deferred';
+  originalClassification?: EvidenceClassification;
+  manualOverride?: EvidenceClassification;
+  overrideReason?: string;
 }
 
 export interface MissingRequirement {
@@ -28,6 +34,10 @@ export interface MissingRequirement {
   detail: string;
   reason: string;
   importance: Priority;
+  notMentionedLabel?: string;
+  originalClassification?: EvidenceClassification;
+  manualOverride?: EvidenceClassification;
+  overrideReason?: string;
 }
 
 export interface AmbiguousRequirement {
@@ -36,6 +46,14 @@ export interface AmbiguousRequirement {
   ambiguity: string;
   clarificationNeeded: string;
   priority: Priority;
+  evidence?: string;
+  evidenceVerified?: boolean;
+  confidence?: 'Medium' | 'Low';
+  downgradedFromConfirmed?: boolean;
+  verificationNote?: string;
+  originalClassification?: EvidenceClassification;
+  manualOverride?: EvidenceClassification;
+  overrideReason?: string;
 }
 
 export interface ContradictionItem {
@@ -261,6 +279,7 @@ export interface ChatMessage {
 
 export interface ProjectRecord {
   id: string;
+  ownerUid?: string;
   input: ProjectInput;
   status: ProjectStatus;
   analysis: AnalysisData | null;
@@ -390,13 +409,71 @@ export const DEVELOPER_REPORT_SECTIONS = [
   'risks',
 ];
 
+export const CHECKLIST_REPORT_SECTIONS = [
+  'confirmedRequirements',
+  'ambiguousRequirements',
+  'missingRequirements',
+  'functionalRequirements',
+  'acceptanceCriteria',
+  'projectScope',
+];
+
+export const CLARIFICATION_REPORT_SECTIONS = [
+  'executiveSummary',
+  'missingRequirements',
+  'ambiguousRequirements',
+  'assumptions',
+  'clientQuestions',
+  'projectScope',
+];
+
+export const REPORT_TYPE_META: Record<
+  ReportType,
+  { label: string; shortLabel: string; description: string }
+> = {
+  client: {
+    label: 'Client Project Brief',
+    shortLabel: 'Client Brief',
+    description: 'Executive summary, confirmed scope, missing gaps, questions, and launch roadmap.',
+  },
+  developer: {
+    label: 'Developer Technical Brief',
+    shortLabel: 'Developer Brief',
+    description: 'Architecture recommendations, modules, database entities, APIs, and security specs.',
+  },
+  full: {
+    label: 'Complete AI Analysis Report',
+    shortLabel: 'Full Report',
+    description: 'All 20 requirement, architecture, risk, scope, and brief sections combined.',
+  },
+  checklist: {
+    label: 'Requirement Checklist',
+    shortLabel: 'Checklist',
+    description: 'Confirmed vs unclear vs missing checklist with functional items and acceptance criteria.',
+  },
+  clarification: {
+    label: 'Client Clarification Report',
+    shortLabel: 'Clarification',
+    description: 'Focused stakeholder pack listing gaps, ambiguities, assumptions, and open questions.',
+  },
+};
+
 export function getOrderedSectionsForReport(
   reportType: ReportType,
   customizations?: Partial<DocumentCustomizations>
 ): string[] {
-  const allowed = new Set(
-    reportType === 'client' ? CLIENT_REPORT_SECTIONS : DEVELOPER_REPORT_SECTIONS
-  );
+  const sectionPool =
+    reportType === 'developer'
+      ? DEVELOPER_REPORT_SECTIONS
+      : reportType === 'full'
+      ? DEFAULT_SECTION_ORDER
+      : reportType === 'checklist'
+      ? CHECKLIST_REPORT_SECTIONS
+      : reportType === 'clarification'
+      ? CLARIFICATION_REPORT_SECTIONS
+      : CLIENT_REPORT_SECTIONS;
+
+  const allowed = new Set(sectionPool);
   const hidden = new Set(customizations?.hiddenSections ?? []);
   const baseOrder =
     customizations?.sectionOrder && customizations.sectionOrder.length > 0
@@ -477,4 +554,3 @@ export interface BriefReviewResult {
   brief: BriefReviewDocument;
   validationStats: BriefReviewValidationStats;
 }
-

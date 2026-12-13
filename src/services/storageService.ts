@@ -42,69 +42,99 @@ export const PROJECT_TEMPLATE_PRESETS: Array<{
   hint: string;
 }> = [
   { id: 'standard', label: 'General Software Brief', category: 'Web Application', hint: 'Standard web or product scoping' },
-  { id: 'saas', label: 'Multi-Tenant B2B SaaS', category: 'SaaS Platform', hint: 'RBAC, billing, tenant isolation' },
-  { id: 'marketplace', label: 'Two-Sided Marketplace', category: 'E-Commerce & Marketplace', hint: 'Buyers, sellers, payouts, admin' },
+  { id: 'ecommerce', label: 'E-Commerce Storefront', category: 'E-Commerce & Marketplace', hint: 'Catalog, cart, checkout, order admin' },
+  { id: 'restaurant', label: 'Restaurant & Ordering', category: 'Hospitality & Food', hint: 'Menu, table booking, delivery flow' },
   { id: 'mobile', label: 'Mobile Application', category: 'Mobile App', hint: 'iOS/Android flows, offline & push' },
-  { id: 'internal', label: 'Internal Ops Dashboard', category: 'Internal Business Tool', hint: 'Workflows, approvals, audit trails' },
+  { id: 'education', label: 'Education & LMS Platform', category: 'EdTech & Learning', hint: 'Courses, quizzes, progress tracking' },
+  { id: 'portfolio', label: 'Portfolio & Agency Showcase', category: 'Brand & Portfolio', hint: 'Case studies, inquiry forms, CMS' },
+  { id: 'management', label: 'Operations Management System', category: 'Internal Business Tool', hint: 'Workflows, roles, approvals, audit logs' },
 ];
 
 export const SAMPLE_PROJECT_INPUTS: Array<{ label: string; badge: string; input: ProjectInput }> = [
   {
-    label: 'Vague E-Commerce Request',
-    badge: 'English · Vague',
+    label: 'E-commerce website',
+    badge: 'Retail · Vague',
     input: {
-      title: 'Local Artisan Marketplace',
+      title: 'Modern Clothing E-Commerce Store',
       category: 'E-Commerce & Marketplace',
       language: 'English',
-      templatePreset: 'marketplace',
-      industry: 'Retail / Handicrafts',
-      targetAudience: 'Independent craft sellers and online shoppers',
+      templatePreset: 'ecommerce',
+      industry: 'Apparel & Retail',
+      targetAudience: 'Online clothing shoppers and store administrators',
       description:
-        'We want an online store where local artisans can sell handmade goods like pottery, textiles, and jewelry. Customers should be able to browse, search, add to cart, and pay online. Sellers need a way to upload products and check orders. We also want an admin panel to manage everything. Make it fast, modern, and mobile-friendly so we can launch soon.',
+        'I need a modern e-commerce website for my clothing business. Customers should be able to browse categories, view product sizes and colors, add items to a cart, and pay online. I also need an admin dashboard to upload products and track orders. It should be fast and user-friendly. Complete it as soon as possible.',
     },
   },
   {
-    label: 'Detailed SaaS Specification',
-    badge: 'English · Detailed',
+    label: 'Restaurant website',
+    badge: 'Hospitality',
     input: {
-      title: 'ClinicFlow Appointment & Billing Portal',
-      category: 'Healthcare / EdTech',
+      title: 'Saffron Kitchen Restaurant & Reservations',
+      category: 'Hospitality & Food',
       language: 'English',
-      templatePreset: 'saas',
-      industry: 'Outpatient Healthcare Clinics',
-      targetAudience: 'Multi-doctor clinics, receptionists, and patients',
-      budget: '$25,000 fixed scope for Phase 1',
-      timeline: '10 weeks to production pilot',
+      templatePreset: 'restaurant',
+      industry: 'Food & Hospitality',
+      targetAudience: 'Local diners and takeaway customers',
       description:
-        'Build a multi-tenant web portal for small outpatient clinics (3-15 doctors). Patients must book appointments online by doctor specialty, receive SMS and email reminders 24 hours before visits, and pay consultation fees via Stripe. Receptionists manage daily walk-ins, reschedule slots, and generate PDF invoices. Doctors need a daily queue view, consultation notes history, and e-prescription PDF export. Authentication requires role-based access control (Admin, Doctor, Receptionist, Patient) with 2FA for clinic staff. All patient records must be encrypted at rest and audit-logged. Phase 1 excludes insurance claims EDI integration and native mobile apps.',
+        'Build a website for my restaurant. Visitors should see our digital menu with photos, opening hours, location map, and book a table online. We also want customers to order takeaway food on the website and get instant confirmation. Make the design warm and easy to use on mobile phones.',
     },
   },
   {
-    label: 'Hindi Business App Request',
-    badge: 'Hindi · हिंदी',
-    input: {
-      title: 'किसान मंडी और फसल बिक्री ऐप',
-      category: 'AgriTech / GovTech',
-      language: 'Hindi',
-      templatePreset: 'marketplace',
-      industry: 'Agriculture & Supply Chain',
-      targetAudience: 'किसान और स्थानीय थोक खरीदार',
-      description:
-        'हमें किसानों के लिए एक वेब और मोबाइल प्लेटफॉर्म बनाना है जहाँ किसान अपनी फसल (गेहूँ, धान, सब्ज़ियाँ) की मात्रा और कीमत लिस्ट कर सकें। खरीदार नजदीकी मंडी के हिसाब से फसल देख सकें, सीधे ऑर्डर दे सकें और ऑनलाइन या कैश पेमेंट कर सकें। किसानों को रोज़ के मंडी भाव का अपडेट और ऑर्डर स्टेटस SMS से मिलना चाहिए। एडमिन पैनल से नए किसानों का वेरिफिकेशन और विवाद सुलझाने की सुविधा भी चाहिए।',
-    },
-  },
-  {
-    label: 'Hinglish Startup Brief',
-    badge: 'Hinglish',
+    label: 'Mobile application',
+    badge: 'iOS / Android',
     input: {
       title: 'TiffinBox Daily Meal Subscription App',
       category: 'Mobile App',
-      language: 'Hinglish',
+      language: 'English',
       templatePreset: 'mobile',
-      industry: 'FoodTech / Subscriptions',
-      targetAudience: 'College students and working professionals in metro cities',
+      industry: 'FoodTech & Subscriptions',
+      targetAudience: 'Students and working professionals ordering daily meals',
       description:
-        'Hume ek daily tiffin subscription app banana hai jisme customers weekly ya monthly lunch/dinner plan subscribe kar sakein. Users menu customize kar sakein, delivery pause kar sakein aur UPI se pay kar sakein. Kitchen partners ko subah 8 baje tak daily order count chahiye aur delivery riders ke liye simple route status update app chahiye.',
+        'We want a mobile application for daily tiffin meal subscriptions where customers can subscribe to weekly or monthly lunch and dinner plans, customize upcoming meals, pause deliveries before 8 AM, and pay via UPI or cards. Kitchen staff need a morning order summary and delivery riders need a route checklist.',
+    },
+  },
+  {
+    label: 'Education platform',
+    badge: 'EdTech · LMS',
+    input: {
+      title: 'SkillBridge Cohort Learning Platform',
+      category: 'EdTech & Learning',
+      language: 'English',
+      templatePreset: 'education',
+      industry: 'Education Technology',
+      targetAudience: 'Instructors, enrolled students, and academic coordinators',
+      description:
+        'Create an online education platform where instructors publish video courses, reading materials, and timed quizzes. Students should enroll in courses, track lesson completion progress, download certificates, and ask questions in lesson discussions. Admins need cohort analytics and enrollment management.',
+    },
+  },
+  {
+    label: 'Portfolio website',
+    badge: 'Creative Studio',
+    input: {
+      title: 'Studio K Architecture Portfolio',
+      category: 'Brand & Portfolio',
+      language: 'English',
+      templatePreset: 'portfolio',
+      industry: 'Architecture & Design',
+      targetAudience: 'Prospective commercial clients and press reviewers',
+      description:
+        'We need a clean portfolio website to showcase our architecture case studies with high-resolution galleries, project filters by sector, studio team bios, and a project inquiry form that emails submissions to our team. We also want to easily add new projects ourselves without editing code.',
+    },
+  },
+  {
+    label: 'Management system',
+    badge: 'B2B Operations',
+    input: {
+      title: 'ClinicFlow Operations & Appointment System',
+      category: 'Internal Business Tool',
+      language: 'English',
+      templatePreset: 'management',
+      industry: 'Healthcare Operations',
+      targetAudience: 'Clinic administrators, receptionists, doctors, and patients',
+      budget: '$25,000 fixed Phase 1 budget',
+      timeline: '10 weeks to pilot launch',
+      description:
+        'Build a clinic management system for 3 to 15 doctors. Patients book appointments by specialty and receive reminders 24 hours before visits. Receptionists manage daily check-ins, reschedule slots, and generate PDF invoices. Doctors need a queue view, consultation notes, and role-based access control for Admin, Doctor, Receptionist, and Patient.',
     },
   },
 ];
@@ -113,7 +143,12 @@ export function loadSettings(): UserSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw), theme: 'light' };
+    const parsed = JSON.parse(raw);
+    return {
+      ...DEFAULT_SETTINGS,
+      ...parsed,
+      theme: parsed?.theme === 'dark' ? 'dark' : 'light',
+    };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
