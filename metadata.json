@@ -1,0 +1,6 @@
+{
+  "name": "BriefReady",
+  "description": "AI-powered project requirement analysis and professional documentation platform. Turn vague ideas into crystal-clear project briefs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
